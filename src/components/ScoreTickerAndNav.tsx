@@ -1,19 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Award,
-  BarChart3,
-  BookOpen,
   ChevronDown,
+  Flame,
   Gamepad2,
   Moon,
-  Newspaper,
   Search,
   Sun,
   Wifi,
 } from 'lucide-react';
 import { UI_COPY } from '../i18n/translations';
 import { BranchId, LanguageMode } from '../types';
-import { EbfLogo } from './BrandVisuals';
 
 interface Props {
   activeBranch: BranchId;
@@ -46,15 +44,15 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
     { id: 'home', label: t.nav.home },
     { id: 'competitions', label: t.nav.competitions },
     { id: 'national-teams', label: t.nav.nationalTeams },
-    { id: '3x3', label: t.nav.tour3x3 },
+    { id: 'news', label: t.nav.news },
+    { id: 'rankings', label: t.nav.rankings },
+    { id: 'about', label: t.nav.about },
   ];
 
   const MORE_NAV: { id: BranchId; label: string; icon: React.ReactNode }[] = [
-    { id: 'news', label: t.nav.news, icon: <Newspaper size={15} /> },
-    { id: 'rankings', label: t.nav.rankings, icon: <BarChart3 size={15} /> },
+    { id: '3x3', label: t.nav.tour3x3, icon: <Flame size={15} /> },
     { id: 'development', label: t.nav.development, icon: <Award size={15} /> },
     { id: 'esports', label: t.nav.esports, icon: <Gamepad2 size={15} /> },
-    { id: 'about', label: t.nav.about, icon: <BookOpen size={15} /> },
   ];
 
   useEffect(() => {
@@ -70,27 +68,136 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
   const activeMoreItem = MORE_NAV.find((m) => m.id === activeBranch);
 
   return (
-    <header className="ebf-header">
-      <div
-        className="container-ebf"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 14,
-          minHeight: 60,
-          flexWrap: 'wrap',
-          paddingTop: 8,
-          paddingBottom: 8,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+    <>
+      {/* Top Dark Forest Green Utility Bar */}
+      <div className="ebf-topbar">
+        <div
+          className="container-ebf"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 34,
+            gap: 12,
+          }}
+        >
+          <span style={{ letterSpacing: '0.06em', fontWeight: 700 }}>{t.topbarBrand}</span>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="hide-mobile" style={{ color: '#A3B8AE', fontWeight: 500 }}>
+              {t.topbarPortal}
+            </span>
+
+            {/* Segmented EN | አማ */}
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 2,
+                padding: 2,
+                borderRadius: 6,
+                background: 'rgba(255,255,255,0.08)',
+              }}
+            >
+              <button
+                onClick={() => onSetLang('en')}
+                style={{
+                  border: 'none',
+                  borderRadius: 4,
+                  padding: '2px 7px',
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: lang === 'en' ? '#FAD02C' : 'transparent',
+                  color: lang === 'en' ? '#0B2218' : '#CBD5E1',
+                }}
+              >
+                EN
+              </button>
+              <button
+                onClick={() => onSetLang('am')}
+                style={{
+                  border: 'none',
+                  borderRadius: 4,
+                  padding: '2px 7px',
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: lang === 'am' ? '#FAD02C' : 'transparent',
+                  color: lang === 'am' ? '#0B2218' : '#CBD5E1',
+                }}
+              >
+                አማ
+              </button>
+            </div>
+
+            <button
+              onClick={onToggleDark}
+              title={dark ? t.controls.themeLight : t.controls.themeDark}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: dark ? '#FAD02C' : '#CBD5E1',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                padding: 3,
+              }}
+            >
+              {dark ? <Sun size={13} /> : <Moon size={13} />}
+            </button>
+
+            <button
+              onClick={onOpenSearch}
+              title={t.controls.searchTitle}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#CBD5E1',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                padding: 3,
+              }}
+            >
+              <Search size={13} />
+            </button>
+
+            <button
+              onClick={onToggleLowData}
+              title={lowData ? t.controls.liteOn : t.controls.liteOff}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: lowData ? '#4ADE80' : '#94A3B8',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                padding: 3,
+              }}
+            >
+              <Wifi size={13} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main White Editorial Navbar */}
+      <header className="ebf-header">
+        <div
+          className="container-ebf"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+            minHeight: 62,
+            flexWrap: 'wrap',
+          }}
+        >
+          {/* Minimalist Basketball Line-Art Crest + Stacked Wordmark */}
           <button
             onClick={() => onSelectBranch('home')}
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--text-primary)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -99,29 +206,21 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
               textAlign: 'left',
             }}
           >
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 9,
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <EbfLogo size={26} />
-            </div>
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" stroke="var(--ebf-blue)" strokeWidth="1.8" />
+              <path d="M3 18H33" stroke="var(--ebf-blue)" strokeWidth="1.4" />
+              <path d="M18 3V33" stroke="var(--ebf-blue)" strokeWidth="1.4" />
+              <path d="M8 7C13 13 13 23 8 29" stroke="var(--ebf-blue)" strokeWidth="1.4" />
+              <path d="M28 7C23 13 23 23 28 29" stroke="var(--ebf-blue)" strokeWidth="1.4" />
+            </svg>
             <div>
               <div
+                className="font-display"
                 style={{
                   fontWeight: 800,
-                  fontSize: '0.82rem',
-                  letterSpacing: '0.09em',
-                  textTransform: 'uppercase',
-                  lineHeight: 1.1,
+                  fontSize: '1.15rem',
+                  lineHeight: 0.95,
+                  letterSpacing: '0.03em',
                   color: 'var(--text-heading)',
                 }}
               >
@@ -129,10 +228,11 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
               </div>
               <div
                 style={{
-                  fontSize: '0.68rem',
-                  fontWeight: 600,
-                  color: 'var(--text-muted)',
-                  marginTop: 1,
+                  fontSize: '0.64rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.14em',
+                  color: 'var(--text-secondary)',
+                  marginTop: 2,
                 }}
               >
                 {t.brandSub}
@@ -140,7 +240,8 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
             </div>
           </button>
 
-          <nav style={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          {/* Centered Uppercase Nav Links */}
+          <nav style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
             {PRIMARY_NAV.map((item) => (
               <button
                 key={item.id}
@@ -169,7 +270,7 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
                   className="ebf-card"
                   style={{
                     position: 'absolute',
-                    top: 'calc(100% + 8px)',
+                    top: 'calc(100% + 4px)',
                     left: 0,
                     minWidth: 205,
                     padding: 6,
@@ -186,14 +287,20 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
                         onSelectBranch(item.id);
                         setMoreOpen(false);
                       }}
-                      className={`ebf-nav-link ${activeBranch === item.id ? 'active' : ''}`}
                       style={{
                         width: '100%',
                         justifyContent: 'flex-start',
                         padding: '9px 10px',
-                        textTransform: 'none',
-                        letterSpacing: '0.01em',
-                        fontSize: '0.84rem',
+                        borderRadius: 8,
+                        border: 'none',
+                        background: activeBranch === item.id ? 'var(--ebf-blue-soft)' : 'transparent',
+                        color: activeBranch === item.id ? 'var(--ebf-blue)' : 'var(--text-secondary)',
+                        fontWeight: 700,
+                        fontSize: '0.82rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
                       }}
                     >
                       {item.icon}
@@ -204,113 +311,17 @@ export const ScoreTickerAndNav: React.FC<Props> = ({
               )}
             </div>
           </nav>
-        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 2,
-              padding: 3,
-              borderRadius: 8,
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <button
-              onClick={() => onSetLang('en')}
-              style={{
-                border: 'none',
-                borderRadius: 6,
-                padding: '4px 8px',
-                fontSize: '0.68rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                background: lang === 'en' ? 'var(--ebf-blue)' : 'transparent',
-                color: lang === 'en' ? '#FFFFFF' : 'var(--text-muted)',
-              }}
-            >
-              EN
-            </button>
-            <button
-              onClick={() => onSetLang('am')}
-              style={{
-                border: 'none',
-                borderRadius: 6,
-                padding: '4px 8px',
-                fontSize: '0.68rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                background: lang === 'am' ? 'var(--ebf-blue)' : 'transparent',
-                color: lang === 'am' ? '#FFFFFF' : 'var(--text-muted)',
-              }}
-            >
-              አማ
-            </button>
-          </div>
-
+          {/* Right Forest-Green CTA Button */}
           <button
-            onClick={onToggleDark}
-            aria-label={dark ? t.controls.themeLight : t.controls.themeDark}
-            title={dark ? t.controls.themeLight : t.controls.themeDark}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-surface)',
-              color: dark ? '#FBBF24' : 'var(--text-secondary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
+            onClick={() => onSelectBranch('competitions')}
+            className="ebf-btn-primary hide-mobile"
+            style={{ padding: '9px 15px' }}
           >
-            {dark ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-
-          <button
-            onClick={onOpenSearch}
-            aria-label={t.controls.searchTitle}
-            title={t.controls.searchTitle}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-surface)',
-              color: 'var(--text-secondary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <Search size={15} />
-          </button>
-
-          <button
-            onClick={onToggleLowData}
-            aria-label={lowData ? t.controls.liteOn : t.controls.liteOff}
-            title={lowData ? t.controls.liteOn : t.controls.liteOff}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              border: lowData ? '1px solid #10B981' : '1px solid var(--border)',
-              background: lowData ? 'rgba(16, 185, 129, 0.14)' : 'var(--bg-surface)',
-              color: lowData ? '#10B981' : 'var(--text-muted)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <Wifi size={15} />
+            {t.gameCenterBtn} <ArrowUpRight size={14} />
           </button>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 };

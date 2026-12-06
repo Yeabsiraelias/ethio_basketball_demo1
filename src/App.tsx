@@ -104,16 +104,19 @@ export function App() {
         {branch === 'about' && <AboutAndDocsBranch lang={lang} />}
       </main>
 
-      {/* Clean Theme-Aware Footer */}
+      {/* Editorial Dark Forest Green Footer */}
       <footer
         style={{
-          background: 'var(--bg-card)',
-          color: 'var(--text-secondary)',
-          borderTop: '1px solid var(--border)',
-          padding: '22px 0',
+          background: '#0B2218',
+          color: '#CBD9D2',
         }}
       >
-        <div className="container-ebf">
+        <div className="tricolor-bar">
+          <div style={{ background: '#147A4B' }} />
+          <div style={{ background: '#FAD02C' }} />
+          <div style={{ background: '#D92D20' }} />
+        </div>
+        <div className="container-ebf" style={{ paddingTop: 24, paddingBottom: 24 }}>
           <div
             style={{
               display: 'flex',
@@ -122,16 +125,16 @@ export function App() {
               flexWrap: 'wrap',
               gap: 16,
               paddingBottom: 14,
-              borderBottom: '1px solid var(--border)',
+              borderBottom: '1px solid rgba(255,255,255,0.1)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <EbfLogo size={28} />
               <div>
-                <div style={{ fontWeight: 800, color: 'var(--text-heading)', fontSize: '0.84rem', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                <div className="font-display" style={{ fontWeight: 800, color: '#FFFFFF', fontSize: '1.05rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                   {t.footer.title}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: '0.72rem', color: '#A3B8AE' }}>
                   {t.footer.sub}
                 </div>
               </div>
@@ -154,11 +157,11 @@ export function App() {
               flexWrap: 'wrap',
               gap: 10,
               fontSize: '0.72rem',
-              color: 'var(--text-muted)',
+              color: '#8AA396',
             }}
           >
             <span>{t.footer.copyright}</span>
-            <span>{t.footer.zone}</span>
+            <span style={{ color: '#FAD02C', fontWeight: 600 }}>{t.footer.zone}</span>
           </div>
         </div>
       </footer>
@@ -179,7 +182,7 @@ export function App() {
 const footerLinkStyle: React.CSSProperties = {
   background: 'transparent',
   border: 'none',
-  color: 'var(--text-secondary)',
+  color: '#D5E2DB',
   padding: 0,
   cursor: 'pointer',
   fontSize: '0.8rem',

@@ -29,6 +29,12 @@ import {
 import { LanguageMode, NewsArticle, OfficialDocument } from '../types';
 import { EthiopiaCourtsMap } from './BrandVisuals';
 
+const ARTICLE_IMAGES: Record<string, string> = {
+  n1: '/images/news-team.jpg',
+  n2: '/images/news-youth.jpg',
+  n4: '/images/news-women.jpg',
+};
+
 export const NewsMediaBranch: React.FC<{ lang: LanguageMode; onSelectArticle: (a: NewsArticle) => void }> = ({
   lang,
   onSelectArticle,
@@ -116,24 +122,34 @@ export const NewsMediaBranch: React.FC<{ lang: LanguageMode; onSelectArticle: (a
           <div className="grid-3">
             {filteredRawArticles.map((rawA) => {
               const a = localizeArticle(rawA, lang);
+              const img = ARTICLE_IMAGES[rawA.id];
               return (
                 <article
                   key={a.id}
-                  className="ebf-card"
-                  style={{ padding: 18, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  className="ebf-card ebf-card-hover"
+                  style={{ overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                   onClick={() => onSelectArticle(rawA)}
                 >
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--ebf-blue)', textTransform: 'uppercase' }}>
-                        {a.category}
-                      </span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{a.date}</span>
+                    {img && (
+                      <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#0B2218' }}>
+                        <img src={img} alt={a.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      </div>
+                    )}
+                    <div style={{ padding: 18 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--ebf-blue)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                          {a.category}
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{a.date}</span>
+                      </div>
+                      <h3 className="font-display" style={{ margin: '0 0 8px', fontSize: '1.3rem', fontWeight: 800, lineHeight: 1.08, textTransform: 'uppercase', color: 'var(--text-heading)' }}>
+                        {a.title}
+                      </h3>
+                      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{a.summary}</p>
                     </div>
-                    <h3 style={{ margin: '0 0 8px', fontSize: '1.02rem', lineHeight: 1.35, color: 'var(--text-heading)' }}>{a.title}</h3>
-                    <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{a.summary}</p>
                   </div>
-                  <div style={{ marginTop: 14, fontSize: '0.78rem', color: '#10B981', fontWeight: 700 }}>
+                  <div style={{ padding: '0 18px 16px', fontSize: '0.78rem', color: 'var(--ebf-blue)', fontWeight: 700 }}>
                     {t.read} ({a.readTime}) →
                   </div>
                 </article>
