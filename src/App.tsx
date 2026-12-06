@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CLUBS } from './data/ethiopiaData';
 import { BranchId, GameMatch, LanguageMode, NewsArticle } from './types';
+import { UI_COPY } from './i18n/translations';
 import { EbfLogo } from './components/BrandVisuals';
 import { ScoreTickerAndNav } from './components/ScoreTickerAndNav';
 import { HomeView } from './components/HomeView';
@@ -17,10 +17,28 @@ import { ArticleReaderModal, GameDetailModal, GlobalSearchModal } from './compon
 export function App() {
   const [branch, setBranch] = useState<BranchId>('home');
   const [lang, setLang] = useState<LanguageMode>('en');
+  const [dark, setDark] = useState<boolean>(() => localStorage.getItem('ebf-theme') === 'dark');
   const [lowData, setLowData] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<GameMatch | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
+
+  const t = UI_COPY[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t.pageTitle;
+  }, [lang, t.pageTitle]);
+
+  useEffect(() => {
+    if (dark) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('ebf-theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('ebf-theme', 'light');
+    }
+  }, [dark]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -44,17 +62,18 @@ export function App() {
         activeBranch={branch}
         onSelectBranch={navigate}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'am' : 'en'))}
+        onSetLang={setLang}
+        dark={dark}
+        onToggleDark={() => setDark((prev) => !prev)}
         lowData={lowData}
         onToggleLowData={() => setLowData((prev) => !prev)}
         onOpenSearch={() => setSearchOpen(true)}
-        onSelectGame={setSelectedGame}
       />
 
       {lowData && (
         <div
           style={{
-            background: '#0D8A4E',
+            background: '#10B981',
             color: '#FFFFFF',
             textAlign: 'center',
             padding: '5px 12px',
@@ -62,7 +81,7 @@ export function App() {
             fontWeight: 700,
           }}
         >
-          Lite Data Mode Active — Animations paused & compressed audio/text priorities enabled for Ethiopian mobile networks.
+          {t.controls.liteBanner}
         </div>
       )}
 
@@ -75,106 +94,79 @@ export function App() {
             onSelectArticle={setSelectedArticle}
           />
         )}
-        {branch === 'competitions' && <CompetitionsBranch onSelectGame={setSelectedGame} />}
-        {branch === 'national-teams' && <NationalTeamsBranch />}
-        {branch === '3x3' && <Tour3x3Branch />}
-        {branch === 'rankings' && <RankingsBranch />}
-        {branch === 'news' && <NewsMediaBranch onSelectArticle={setSelectedArticle} />}
-        {branch === 'development' && <DevelopmentBranch />}
-        {branch === 'esports' && <EsportsBranch />}
-        {branch === 'about' && <AboutAndDocsBranch />}
+        {branch === 'competitions' && <CompetitionsBranch lang={lang} onSelectGame={setSelectedGame} />}
+        {branch === 'national-teams' && <NationalTeamsBranch lang={lang} />}
+        {branch === '3x3' && <Tour3x3Branch lang={lang} />}
+        {branch === 'rankings' && <RankingsBranch lang={lang} />}
+        {branch === 'news' && <NewsMediaBranch lang={lang} onSelectArticle={setSelectedArticle} />}
+        {branch === 'development' && <DevelopmentBranch lang={lang} />}
+        {branch === 'esports' && <EsportsBranch lang={lang} />}
+        {branch === 'about' && <AboutAndDocsBranch lang={lang} />}
       </main>
 
-      {/* FIBA-style Multi-Branch Footer */}
+      {/* Clean Theme-Aware Footer */}
       <footer
         style={{
-          background: '#040B1C',
-          color: '#CBD5E1',
-          borderTop: '4px solid #0D8A4E',
-          padding: '34px 0 24px',
+          background: 'var(--bg-card)',
+          color: 'var(--text-secondary)',
+          borderTop: '1px solid var(--border)',
+          padding: '22px 0',
         }}
       >
         <div className="container-ebf">
-          <div className="grid-4" style={{ marginBottom: 24 }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <EbfLogo size={36} />
-                <div>
-                  <div className="font-display" style={{ fontWeight: 800, color: '#FFFFFF', fontSize: '1.1rem' }}>
-                    ETHIOPIA BASKETBALL
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: '#F4B400' }}>FIBA Zone 5 · Est. 1949</div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 16,
+              paddingBottom: 14,
+              borderBottom: '1px solid var(--border)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <EbfLogo size={28} />
+              <div>
+                <div style={{ fontWeight: 800, color: 'var(--text-heading)', fontSize: '0.84rem', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                  {t.footer.title}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  {t.footer.sub}
                 </div>
               </div>
-              <p style={{ fontSize: '0.8rem', lineHeight: 1.55, color: '#94A3B8', margin: 0 }}>
-                Official digital portal for the Ethiopian Basketball Federation (EBF), uniting Premier League clubs, 3x3 urban tours, youth schools, and grassroots solar courts.
-              </p>
             </div>
 
-            <div>
-              <div style={{ fontWeight: 800, color: '#FFFFFF', fontSize: '0.84rem', marginBottom: 10 }}>
-                COMPETITIONS & TEAMS
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.8rem' }}>
-                <button onClick={() => navigate('competitions')} style={footerLinkStyle}>Premier League & Women</button>
-                <button onClick={() => navigate('national-teams')} style={footerLinkStyle}>Walias National Teams</button>
-                <button onClick={() => navigate('3x3')} style={footerLinkStyle}>FIBA 3x3 Ethiopia Tour</button>
-                <button onClick={() => navigate('rankings')} style={footerLinkStyle}>FIBA & Domestic Rankings</button>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontWeight: 800, color: '#FFFFFF', fontSize: '0.84rem', marginBottom: 10 }}>
-                DEVELOPMENT & MEDIA
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.8rem' }}>
-                <button onClick={() => navigate('development')} style={footerLinkStyle}>Solar Courts & Youth Map</button>
-                <button onClick={() => navigate('development')} style={footerLinkStyle}>WABC Coaches & iRef</button>
-                <button onClick={() => navigate('news')} style={footerLinkStyle}>Courtside Ethiopia Radio</button>
-                <button onClick={() => navigate('esports')} style={footerLinkStyle}>eFIBA Ethiopia Series</button>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontWeight: 800, color: '#FFFFFF', fontSize: '0.84rem', marginBottom: 10 }}>
-                FEDERATION & HEADQUARTERS
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#94A3B8', lineHeight: 1.6 }}>
-                Arat Kilo National Sports Complex, Addis Ababa, Ethiopia
-                <br />
-                Active Clubs Tracked: {CLUBS.length} · Official Docs: 4
-              </div>
-              <button
-                onClick={() => navigate('about')}
-                className="ebf-btn-outline"
-                style={{ marginTop: 10, padding: '6px 12px', fontSize: '0.78rem' }}
-              >
-                Regional Directory & Rules
-              </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+              <button onClick={() => navigate('home')} style={footerLinkStyle}>{t.footer.standings}</button>
+              <button onClick={() => navigate('competitions')} style={footerLinkStyle}>{t.footer.matches}</button>
+              <button onClick={() => navigate('national-teams')} style={footerLinkStyle}>{t.footer.teams}</button>
+              <button onClick={() => navigate('3x3')} style={footerLinkStyle}>{t.footer.tour3x3}</button>
+              <button onClick={() => navigate('about')} style={footerLinkStyle}>{t.footer.about}</button>
             </div>
           </div>
 
           <div
             style={{
-              borderTop: '1px solid rgba(255,255,255,0.1)',
-              paddingTop: 14,
+              paddingTop: 12,
               display: 'flex',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
               gap: 10,
-              fontSize: '0.75rem',
-              color: '#64748B',
+              fontSize: '0.72rem',
+              color: 'var(--text-muted)',
             }}
           >
-            <span>© 2026 Ethiopian Basketball Federation (EBF) Portal · Built for Ethiopia</span>
-            <span>FIBA Africa Zone 5 · Accessible Low-Data Basketball Platform</span>
+            <span>{t.footer.copyright}</span>
+            <span>{t.footer.zone}</span>
           </div>
         </div>
       </footer>
 
-      <GameDetailModal game={selectedGame} onClose={() => setSelectedGame(null)} />
-      <ArticleReaderModal article={selectedArticle} onClose={() => setSelectedArticle(null)} />
+      <GameDetailModal lang={lang} game={selectedGame} onClose={() => setSelectedGame(null)} />
+      <ArticleReaderModal lang={lang} article={selectedArticle} onClose={() => setSelectedArticle(null)} />
       <GlobalSearchModal
+        lang={lang}
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onNavigate={navigate}
@@ -187,11 +179,11 @@ export function App() {
 const footerLinkStyle: React.CSSProperties = {
   background: 'transparent',
   border: 'none',
-  color: '#CBD5E1',
-  textAlign: 'left',
+  color: 'var(--text-secondary)',
   padding: 0,
   cursor: 'pointer',
   fontSize: '0.8rem',
+  fontWeight: 600,
 };
 
 export default App;

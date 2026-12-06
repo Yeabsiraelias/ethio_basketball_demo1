@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
 import {
-  Award,
-  BookOpen,
   CheckCircle2,
   Download,
   Gamepad2,
-  HeartHandshake,
   MapPin,
   Play,
-  Radio,
   Sun,
-  Users,
   Volume2,
 } from 'lucide-react';
 import { NEWS_ARTICLES } from '../data/ethiopiaData';
@@ -21,393 +16,455 @@ import {
   OFFICIAL_DOCUMENTS,
   REGIONAL_FEDERATIONS,
 } from '../data/branchesData';
-import { NewsArticle, OfficialDocument } from '../types';
+import {
+  UI_COPY,
+  localizeArticle,
+  localizeCity,
+  localizeCourt,
+  localizeDocument,
+  localizeEsports,
+  localizeMedia,
+  localizeRegionalFed,
+} from '../i18n/translations';
+import { LanguageMode, NewsArticle, OfficialDocument } from '../types';
 import { EthiopiaCourtsMap } from './BrandVisuals';
 
-export const NewsMediaBranch: React.FC<{ onSelectArticle: (a: NewsArticle) => void }> = ({
+export const NewsMediaBranch: React.FC<{ lang: LanguageMode; onSelectArticle: (a: NewsArticle) => void }> = ({
+  lang,
   onSelectArticle,
 }) => {
+  const [view, setView] = useState<'articles' | 'media'>('articles');
   const [category, setCategory] = useState<'ALL' | NewsArticle['category']>('ALL');
   const [playingId, setPlayingId] = useState<string | null>(null);
 
-  const articles =
+  const t = UI_COPY[lang].news;
+  const tn = lang === 'am'
+    ? {
+        ALL: t.all,
+        'National Team': 'ብሔራዊ ቡድን',
+        'Premier League': 'ፕሪሚየር ሊግ',
+        '3x3': '3x3',
+        'Youth & Schools': 'ወጣቶች እና ት/ቤቶች',
+        Official: 'ይፋዊ መግለጫ',
+      }
+    : {
+        ALL: t.all,
+        'National Team': 'National Team',
+        'Premier League': 'Premier League',
+        '3x3': '3x3',
+        'Youth & Schools': 'Youth & Schools',
+        Official: 'Official',
+      };
+
+  const filteredRawArticles =
     category === 'ALL' ? NEWS_ARTICLES : NEWS_ARTICLES.filter((n) => n.category === category);
+  const mediaList = MEDIA_HIGHLIGHTS.map((m) => localizeMedia(m, lang));
 
   return (
-    <div className="container-ebf" style={{ paddingTop: 26, paddingBottom: 48 }}>
-      <div style={{ marginBottom: 20 }}>
-        <span className="ebf-pill" style={{ background: '#D1FAE5', color: '#065F46' }}>
-          News & Courtside Ethiopia
-        </span>
-        <h1 className="font-display" style={{ fontSize: '2.2rem', margin: '8px 0 4px' }}>
-          EDITORIAL NEWS, VIDEO HIGHLIGHTS & LOW-DATA AUDIO
+    <div className="container-ebf" style={{ paddingTop: 24, paddingBottom: 56 }}>
+      <div style={{ marginBottom: 18 }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-heading)' }}>
+          {t.title}
         </h1>
-        <p style={{ margin: 0, color: '#475569' }}>
-          Built for fans across Ethiopia with 240p compressed highlights and 18 kbps live radio commentary.
+        <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+          {t.sub}
         </p>
       </div>
 
-      {/* Courtside Media Strip */}
-      <div className="ebf-card-dark" style={{ padding: 20, marginBottom: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-          <h2 className="font-display" style={{ fontSize: '1.5rem', margin: 0, color: '#F4B400' }}>
-            <Radio size={18} style={{ verticalAlign: 'middle', marginRight: 8 }} />
-            COURTSIDE ETHIOPIA · STREAM & HIGHLIGHTS
-          </h2>
-          <span style={{ fontSize: '0.78rem', color: '#A7F3D0' }}>
-            Adaptive bitrate enabled for 3G / mobile data networks
-          </span>
-        </div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+        <button
+          onClick={() => setView('articles')}
+          className={view === 'articles' ? 'ebf-btn-primary' : 'ebf-btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        >
+          {t.articlesTab} ({NEWS_ARTICLES.length})
+        </button>
+        <button
+          onClick={() => setView('media')}
+          className={view === 'media' ? 'ebf-btn-primary' : 'ebf-btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        >
+          {t.mediaTab} ({MEDIA_HIGHLIGHTS.length})
+        </button>
+      </div>
 
-        <div className="grid-4">
-          {MEDIA_HIGHLIGHTS.map((m) => {
+      {view === 'articles' ? (
+        <>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+            {(['ALL', 'National Team', 'Premier League', '3x3', 'Youth & Schools', 'Official'] as const).map(
+              (cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setCategory(cat)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 999,
+                    border: category === cat ? '1px solid var(--ebf-blue)' : '1px solid var(--border)',
+                    background: category === cat ? 'var(--ebf-blue)' : 'var(--bg-card)',
+                    color: category === cat ? '#FFFFFF' : 'var(--text-secondary)',
+                    fontWeight: 600,
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {tn[cat]}
+                </button>
+              ),
+            )}
+          </div>
+
+          <div className="grid-3">
+            {filteredRawArticles.map((rawA) => {
+              const a = localizeArticle(rawA, lang);
+              return (
+                <article
+                  key={a.id}
+                  className="ebf-card"
+                  style={{ padding: 18, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  onClick={() => onSelectArticle(rawA)}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--ebf-blue)', textTransform: 'uppercase' }}>
+                        {a.category}
+                      </span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{a.date}</span>
+                    </div>
+                    <h3 style={{ margin: '0 0 8px', fontSize: '1.02rem', lineHeight: 1.35, color: 'var(--text-heading)' }}>{a.title}</h3>
+                    <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{a.summary}</p>
+                  </div>
+                  <div style={{ marginTop: 14, fontSize: '0.78rem', color: '#10B981', fontWeight: 700 }}>
+                    {t.read} ({a.readTime}) →
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="grid-2">
+          {mediaList.map((m) => {
             const isPlaying = playingId === m.id;
             return (
               <div
                 key={m.id}
+                className="ebf-card"
                 style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: isPlaying ? '1px solid #F4B400' : '1px solid rgba(255,255,255,0.12)',
-                  borderRadius: 12,
-                  padding: 14,
+                  padding: 18,
                   display: 'flex',
-                  flexDirection: 'column',
                   justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 14,
+                  borderColor: isPlaying ? 'var(--ebf-blue)' : undefined,
                 }}
               >
                 <div>
-                  <span className="ebf-pill" style={{ background: m.accent, color: '#FFFFFF' }}>
-                    {m.category}
+                  <span style={{ fontSize: '0.7rem', color: 'var(--ebf-blue)', fontWeight: 800, textTransform: 'uppercase' }}>
+                    {m.category} · {m.lowDataSize}
                   </span>
-                  <div style={{ fontWeight: 700, fontSize: '0.9rem', marginTop: 10, lineHeight: 1.35 }}>
-                    {m.title}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#CBD5E1', marginTop: 6 }}>
-                    {m.venue} · {m.views}
-                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.94rem', marginTop: 4, color: 'var(--text-heading)' }}>{m.title}</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 4 }}>{m.venue}</div>
                 </div>
-                <div style={{ marginTop: 12 }}>
-                  <div style={{ fontSize: '0.72rem', color: '#FDE68A', marginBottom: 8 }}>{m.lowDataSize}</div>
-                  <button
-                    onClick={() => setPlayingId(isPlaying ? null : m.id)}
-                    className="ebf-btn-primary"
-                    style={{ width: '100%', justifyContent: 'center', padding: '7px 10px', fontSize: '0.8rem' }}
-                  >
-                    {isPlaying ? <Volume2 size={14} /> : <Play size={14} />}
-                    {isPlaying ? 'Streaming Audio / Preview...' : `Play (${m.duration})`}
-                  </button>
-                </div>
+                <button
+                  onClick={() => setPlayingId(isPlaying ? null : m.id)}
+                  className="ebf-btn-primary"
+                  style={{ flexShrink: 0, padding: '8px 14px', fontSize: '0.8rem' }}
+                >
+                  {isPlaying ? <Volume2 size={14} /> : <Play size={14} />}
+                  {isPlaying ? t.playing : m.duration}
+                </button>
               </div>
             );
           })}
         </div>
-      </div>
-
-      {/* News Filter & Grid */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-        {(['ALL', 'National Team', 'Premier League', '3x3', 'Youth & Schools', 'Grassroots', 'Official'] as const).map(
-          (cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={category === cat ? 'ebf-btn-primary' : 'ebf-btn-outline'}
-            >
-              {cat}
-            </button>
-          ),
-        )}
-      </div>
-
-      <div className="grid-3">
-        {articles.map((a) => (
-          <article
-            key={a.id}
-            className="ebf-card"
-            style={{ padding: 18, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-            onClick={() => onSelectArticle(a)}
-          >
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span className="ebf-pill" style={{ background: `${a.accentColor}18`, color: a.accentColor }}>
-                  {a.category}
-                </span>
-                <span style={{ fontSize: '0.74rem', color: '#64748B' }}>{a.date}</span>
-              </div>
-              <h3 style={{ margin: '0 0 6px', fontSize: '1.05rem', lineHeight: 1.35 }}>{a.title}</h3>
-              <div style={{ fontSize: '0.78rem', color: '#0D8A4E', fontWeight: 600, marginBottom: 8 }}>
-                {a.amharicTitle}
-              </div>
-              <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.5 }}>{a.summary}</p>
-            </div>
-            <div style={{ marginTop: 14, fontSize: '0.78rem', color: '#07122B', fontWeight: 700 }}>
-              Read Full Story ({a.readTime}) →
-            </div>
-          </article>
-        ))}
-      </div>
+      )}
     </div>
   );
 };
 
-export const DevelopmentBranch: React.FC = () => {
+export const DevelopmentBranch: React.FC<{ lang: LanguageMode }> = ({ lang }) => {
+  const [tab, setTab] = useState<'courts' | 'coaching'>('courts');
   const [selectedCourtId, setSelectedCourtId] = useState(COURT_PROJECTS[0].id);
   const [pledgedTotal, setPledgedTotal] = useState(42);
   const [clinicSubmitted, setClinicSubmitted] = useState(false);
 
-  const selectedCourt = COURT_PROJECTS.find((c) => c.id === selectedCourtId) ?? COURT_PROJECTS[0];
+  const t = UI_COPY[lang].development;
+  const rawCourt = COURT_PROJECTS.find((c) => c.id === selectedCourtId) ?? COURT_PROJECTS[0];
+  const selectedCourt = localizeCourt(rawCourt, lang);
+
+  const clinics =
+    lang === 'am'
+      ? [
+          {
+            title: 'የWABC ደረጃ 1 የማህበረሰብ እና ት/ቤት አሰልጣኞች ስልጠና',
+            meta: 'ታህሳስ 18–20 · አራት ኪሎ ጂም እና ዙም',
+          },
+          {
+            title: 'የፊባ iRef የኢትዮጵያ ዳኞች ስልጠና',
+            meta: 'ጥር 04–06 · ሐዋሳ እና ባህር ዳር',
+          },
+          {
+            title: 'የሴቶች ቅርጫት ኳስ እና የወጣቶች ደህንነት ስልጠና',
+            meta: 'በየወሩ · ኦንላይን + ክልላዊ',
+          },
+        ]
+      : [
+          {
+            title: 'WABC Level 1 Community & School Coach Clinic',
+            meta: 'Dec 18–20 · Arat Kilo Gym & Zoom',
+          },
+          {
+            title: 'FIBA iRef Ethiopia Officiating Clinic',
+            meta: 'Jan 04–06 · Hawassa & Bahir Dar',
+          },
+          {
+            title: 'Girls Hoops & Youth Safeguarding',
+            meta: 'Monthly · Online + Regional',
+          },
+        ];
 
   return (
-    <div className="container-ebf" style={{ paddingTop: 26, paddingBottom: 48 }}>
-      <div style={{ marginBottom: 20 }}>
-        <span className="ebf-pill" style={{ background: '#D1FAE5', color: '#065F46' }}>
-          EBF Foundation · Basketball For Good
-        </span>
-        <h1 className="font-display" style={{ fontSize: '2.2rem', margin: '8px 0 4px' }}>
-          SOLAR COURTS, WABC COACHES & iREF REFEREE ACADEMY
+    <div className="container-ebf" style={{ paddingTop: 24, paddingBottom: 56 }}>
+      <div style={{ marginBottom: 18 }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-heading)' }}>
+          {t.title}
         </h1>
-        <p style={{ margin: 0, color: '#475569' }}>
-          Expanding safe basketball infrastructure, certified coaching, and equipment access across developing communities in Ethiopia.
+        <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+          {t.sub}
         </p>
       </div>
 
-      {/* Interactive Ethiopia Court Infrastructure Map */}
-      <div className="grid-2" style={{ marginBottom: 26 }}>
-        <EthiopiaCourtsMap
-          projects={COURT_PROJECTS}
-          selectedId={selectedCourtId}
-          onSelect={setSelectedCourtId}
-        />
+      <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+        <button
+          onClick={() => setTab('courts')}
+          className={tab === 'courts' ? 'ebf-btn-primary' : 'ebf-btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        >
+          {t.courtsTab}
+        </button>
+        <button
+          onClick={() => setTab('coaching')}
+          className={tab === 'coaching' ? 'ebf-btn-primary' : 'ebf-btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        >
+          {t.coachingTab}
+        </button>
+      </div>
 
-        <div className="ebf-card" style={{ padding: 22, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="ebf-pill" style={{ background: '#ECFDF5', color: '#065F46' }}>
-                {selectedCourt.status}
-              </span>
-              {selectedCourt.solarLit && (
-                <span className="ebf-pill" style={{ background: '#FEF3C7', color: '#92400E' }}>
-                  <Sun size={12} /> Off-Grid Solar LED
-                </span>
-              )}
-            </div>
-            <h2 className="font-display" style={{ fontSize: '1.7rem', margin: '10px 0 4px' }}>
-              {selectedCourt.name}
-            </h2>
-            <div style={{ fontSize: '0.84rem', color: '#475569', marginBottom: 14 }}>
-              <MapPin size={14} style={{ verticalAlign: 'middle' }} /> {selectedCourt.city}, {selectedCourt.region}
-            </div>
+      {tab === 'courts' ? (
+        <div className="grid-2">
+          <EthiopiaCourtsMap
+            lang={lang}
+            projects={COURT_PROJECTS}
+            selectedId={selectedCourtId}
+            onSelect={setSelectedCourtId}
+          />
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-              <div style={{ padding: 12, background: '#F8FAFC', borderRadius: 10 }}>
-                <div style={{ fontSize: '0.73rem', color: '#64748B' }}>SURFACE</div>
-                <div style={{ fontWeight: 700, fontSize: '0.86rem', marginTop: 2 }}>{selectedCourt.surface}</div>
-              </div>
-              <div style={{ padding: 12, background: '#F8FAFC', borderRadius: 10 }}>
-                <div style={{ fontSize: '0.73rem', color: '#64748B' }}>YOUTH SERVED / YR</div>
-                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0D8A4E', marginTop: 2 }}>
-                  {selectedCourt.youthServed.toLocaleString()}+
-                </div>
-              </div>
-            </div>
-
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
-              Completion Progress: {selectedCourt.progressPct}% ({selectedCourt.partner})
-            </div>
-            <div style={{ height: 10, background: '#E2E8F0', borderRadius: 99, overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${selectedCourt.progressPct}%`,
-                  height: '100%',
-                  background: selectedCourt.progressPct === 100 ? '#0D8A4E' : '#F4B400',
-                }}
-              />
-            </div>
-          </div>
-
-          <div
-            style={{
-              marginTop: 18,
-              padding: 14,
-              background: '#07122B',
-              color: '#FFFFFF',
-              borderRadius: 12,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-              flexWrap: 'wrap',
-            }}
-          >
+          <div className="ebf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
             <div>
-              <div style={{ fontSize: '0.78rem', color: '#F4B400', fontWeight: 700 }}>
-                <HeartHandshake size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                EQUIPMENT & BALL DRIVE
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span className="ebf-pill" style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#10B981' }}>
+                  {selectedCourt.status}
+                </span>
+                {selectedCourt.solarLit && (
+                  <span style={{ fontSize: '0.76rem', color: '#F59E0B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Sun size={14} /> {t.solarLed}
+                  </span>
+                )}
               </div>
-              <div style={{ fontSize: '0.82rem' }}>{pledgedTotal} School Basketball Kits Pledged This Month</div>
-            </div>
-            <button
-              className="ebf-btn-primary"
-              onClick={() => setPledgedTotal((n) => n + 1)}
-              style={{ padding: '8px 14px', fontSize: '0.82rem' }}
-            >
-              + Pledge 1 Kit
-            </button>
-          </div>
-        </div>
-      </div>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '10px 0 4px', color: 'var(--text-heading)' }}>
+                {selectedCourt.name}
+              </h2>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 16 }}>
+                <MapPin size={14} style={{ verticalAlign: 'middle' }} /> {selectedCourt.city}, {selectedCourt.region}
+              </div>
 
-      {/* WABC Coaches & iRef Referees */}
-      <div className="grid-2">
-        <div className="ebf-card" style={{ padding: 20 }}>
-          <h3 className="font-display" style={{ fontSize: '1.45rem', margin: '0 0 10px' }}>
-            <Award size={18} color="#F4B400" style={{ verticalAlign: 'middle', marginRight: 6 }} />
-            WABC COACHES & iREF ETHIOPIA CERTIFICATION
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {[
-              {
-                title: 'WABC Level 1 Community & School Coach Clinic',
-                meta: 'Dec 18–20 · Arat Kilo Gymnasium & Zoom (Low-Data)',
-                badge: 'Free for Public Schools',
-              },
-              {
-                title: 'FIBA iRef Ethiopia 2-Person & 3-Person Officiating',
-                meta: 'Jan 04–06 · Hawassa & Bahir Dar Regional Centers',
-                badge: '170 Certified Refs Target',
-              },
-              {
-                title: 'Girls Hoops & Youth Safeguarding Certification',
-                meta: 'Monthly · Online + Regional Practicals',
-                badge: 'Mandatory for ASBL',
-              },
-            ].map((prog) => (
-              <div key={prog.title} style={{ padding: 12, background: '#F8FAFC', borderRadius: 10, border: '1px solid #E2E8F0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '0.9rem' }}>{prog.title}</strong>
-                  <span className="ebf-pill" style={{ background: '#DBEAFE', color: '#1E40AF' }}>{prog.badge}</span>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
+                <div style={{ padding: 12, background: 'var(--bg-surface)', borderRadius: 10 }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700 }}>{t.surface}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.84rem', marginTop: 2, color: 'var(--text-heading)' }}>{selectedCourt.surface}</div>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 4 }}>{prog.meta}</div>
+                <div style={{ padding: 12, background: 'var(--bg-surface)', borderRadius: 10 }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700 }}>{t.youthServed}</div>
+                  <div className="tabular-nums" style={{ fontWeight: 800, fontSize: '1rem', color: '#10B981', marginTop: 2 }}>
+                    {selectedCourt.youthServed.toLocaleString()}+ {t.perYear}
+                  </div>
+                </div>
               </div>
-            ))}
+
+              <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                {t.progress}: {selectedCourt.progressPct}% ({selectedCourt.partner})
+              </div>
+              <div style={{ height: 8, background: 'var(--bg-surface)', borderRadius: 99, overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${selectedCourt.progressPct}%`,
+                    height: '100%',
+                    background: selectedCourt.progressPct === 100 ? '#10B981' : '#F59E0B',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: 14,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 10,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--text-heading)' }}>{pledgedTotal}</strong> {t.kitsPledged}
+              </div>
+              <button
+                className="ebf-btn-primary"
+                onClick={() => setPledgedTotal((n) => n + 1)}
+                style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+              >
+                {t.pledgeKit}
+              </button>
+            </div>
           </div>
         </div>
-
-        <div className="ebf-card" style={{ padding: 20 }}>
-          <h3 className="font-display" style={{ fontSize: '1.45rem', margin: '0 0 8px' }}>
-            APPLY FOR COACHING / REFEREE CLINIC
-          </h3>
-          {clinicSubmitted ? (
-            <div style={{ padding: 16, background: '#ECFDF5', borderRadius: 10, color: '#065F46' }}>
-              <CheckCircle2 size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              Registration received! Your regional federation will SMS your clinic schedule.
+      ) : (
+        <div className="grid-2">
+          <div className="ebf-card" style={{ padding: 20 }}>
+            <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 12px', color: 'var(--text-heading)' }}>
+              {t.clinicsTitle}
+            </h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {clinics.map((prog) => (
+                <div key={prog.title} style={{ padding: 12, background: 'var(--bg-surface)', borderRadius: 10, border: '1px solid var(--border)' }}>
+                  <strong style={{ fontSize: '0.88rem', color: 'var(--text-heading)' }}>{prog.title}</strong>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4 }}>{prog.meta}</div>
+                </div>
+              ))}
             </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setClinicSubmitted(true);
-              }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-            >
-              <input required placeholder="Full Name" style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1' }} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <select style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1' }}>
-                  <option>WABC Coach Level 1</option>
-                  <option>FIBA iRef Referee</option>
-                  <option>Table Official / Stats</option>
-                </select>
-                <select style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1' }}>
-                  <option>Addis Ababa</option>
-                  <option>Oromia</option>
-                  <option>Sidama</option>
-                  <option>Amhara</option>
-                  <option>Tigray</option>
-                  <option>Dire Dawa</option>
-                </select>
+          </div>
+
+          <div className="ebf-card" style={{ padding: 20 }}>
+            <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 12px', color: 'var(--text-heading)' }}>
+              {t.enrollTitle}
+            </h2>
+            {clinicSubmitted ? (
+              <div style={{ padding: 14, background: 'rgba(16, 185, 129, 0.12)', borderRadius: 10, color: '#10B981', fontWeight: 600 }}>
+                <CheckCircle2 size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                {t.enrolledMsg}
               </div>
-              <input required placeholder="Phone (+251...) or Email" style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1' }} />
-              <button type="submit" className="ebf-btn-primary" style={{ justifyContent: 'center' }}>
-                Enroll in Next EBF Workshop
-              </button>
-            </form>
-          )}
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setClinicSubmitted(true);
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              >
+                <input required placeholder={t.fullName} className="ebf-input" />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <select className="ebf-input">
+                    <option>{t.clinicRole1}</option>
+                    <option>{t.clinicRole2}</option>
+                    <option>{t.clinicRole3}</option>
+                  </select>
+                  <select className="ebf-input">
+                    {['Addis Ababa', 'Oromia', 'Sidama', 'Amhara', 'Tigray', 'Dire Dawa'].map((r) => (
+                      <option key={r} value={r}>
+                        {localizeCity(r, lang)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <input required placeholder={t.phoneEmail} className="ebf-input" />
+                <button type="submit" className="ebf-btn-primary" style={{ justifyContent: 'center' }}>
+                  {t.submitReg}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
 
-export const EsportsBranch: React.FC = () => {
+export const EsportsBranch: React.FC<{ lang: LanguageMode }> = ({ lang }) => {
   const [joined, setJoined] = useState(false);
 
+  const t = UI_COPY[lang].esports;
+  const th = UI_COPY[lang].home;
+  const tc = UI_COPY[lang].competitions;
+  const standings = ESPORTS_STANDINGS.map((e) => localizeEsports(e, lang));
+
   return (
-    <div className="container-ebf" style={{ paddingTop: 26, paddingBottom: 48 }}>
-      <div
-        style={{
-          background: 'linear-gradient(125deg, #1E1B4B 0%, #312E81 50%, #07122B 100%)',
-          color: '#FFFFFF',
-          borderRadius: 16,
-          padding: 26,
-          marginBottom: 24,
-        }}
-      >
-        <span className="fiba-slant" style={{ background: '#F4B400', color: '#07122B', padding: '4px 12px', fontSize: '0.75rem', fontWeight: 800 }}>
-          eFIBA AFRICA ZONE · ETHIOPIA
-        </span>
-        <h1 className="font-display" style={{ fontSize: '2.3rem', margin: '10px 0 6px' }}>
-          <Gamepad2 size={28} style={{ verticalAlign: 'middle', marginRight: 10 }} color="#F4B400" />
-          ETHIOPIA NATIONAL eBASKETBALL SERIES
+    <div className="container-ebf" style={{ paddingTop: 24, paddingBottom: 56 }}>
+      <div className="ebf-card" style={{ padding: '20px 22px', marginBottom: 18 }}>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Gamepad2 size={20} color="var(--ebf-blue)" />
+          {t.title}
         </h1>
-        <p style={{ margin: 0, color: '#C7D2FE', maxWidth: 720 }}>
-          Official Ethiopian qualifier circuit for the FIBA eSports Open & eFIBA World Finals, linking gaming cafes and university clubs in Addis, Bahir Dar, Hawassa, and Adama.
+        <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+          {t.sub}
         </p>
       </div>
 
       <div className="grid-2">
-        <div className="ebf-card" style={{ padding: 20 }}>
-          <h3 className="font-display" style={{ fontSize: '1.45rem', margin: '0 0 14px' }}>
-            2026 eFIBA ETHIOPIA PRO-AM STANDINGS
-          </h3>
-          <table className="ebf-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>GamerTag</th>
-                <th>City</th>
-                <th>W-L</th>
-                <th>+/-</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ESPORTS_STANDINGS.map((e) => (
-                <tr key={e.gamerTag}>
-                  <td style={{ fontWeight: 800, color: '#4338CA' }}>{e.rank}</td>
-                  <td>
-                    <div style={{ fontWeight: 700 }}>{e.gamerTag}</div>
-                    <div style={{ fontSize: '0.73rem', color: '#64748B' }}>{e.playerName} · {e.club}</div>
-                  </td>
-                  <td>{e.city}</td>
-                  <td style={{ fontWeight: 700 }}>{e.wins}-{e.losses}</td>
-                  <td style={{ fontWeight: 700, color: e.ptsDiff.startsWith('+') ? '#0D8A4E' : '#D92D20' }}>
-                    {e.ptsDiff}
-                  </td>
+        <div className="ebf-card" style={{ overflow: 'hidden' }}>
+          <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)' }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'var(--text-heading)' }}>
+              {t.standingsTitle}
+            </h2>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="ebf-table">
+              <thead>
+                <tr>
+                  <th>{th.colRank}</th>
+                  <th>{t.gamerTag}</th>
+                  <th>{t.city}</th>
+                  <th style={{ textAlign: 'center' }}>{tc.colWl}</th>
+                  <th style={{ textAlign: 'right' }}>{th.colDiff}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {standings.map((e) => (
+                  <tr key={e.gamerTag}>
+                    <td className="tabular-nums" style={{ fontWeight: 800, color: 'var(--ebf-blue)' }}>{e.rank}</td>
+                    <td>
+                      <div style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{e.gamerTag}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{e.playerName}</div>
+                    </td>
+                    <td style={{ color: 'var(--text-secondary)' }}>{e.city}</td>
+                    <td className="tabular-nums" style={{ textAlign: 'center', fontWeight: 700 }}>{e.wins}-{e.losses}</td>
+                    <td
+                      className="tabular-nums"
+                      style={{ textAlign: 'right', fontWeight: 700, color: e.ptsDiff.startsWith('+') ? '#10B981' : '#F43F5E' }}
+                    >
+                      {e.ptsDiff}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div className="ebf-card" style={{ padding: 20 }}>
-          <h3 className="font-display" style={{ fontSize: '1.45rem', margin: '0 0 10px' }}>
-            JOIN THE ETHIOPIA WALIAS eSPORTS TRYOUTS
-          </h3>
-          <p style={{ fontSize: '0.86rem', color: '#475569' }}>
-            Top 5 players earn spots on Ethiopia’s 5v5 NBA 2K National Squad for eFIBA Africa Regional Play. Low-ping Addis LAN hub available for finalists.
+          <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 8px', color: 'var(--text-heading)' }}>
+            {t.tryoutsTitle}
+          </h2>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 0 }}>
+            {t.tryoutsSub}
           </p>
           {joined ? (
-            <div style={{ padding: 16, background: '#EEF2FF', borderRadius: 10, color: '#312E81', fontWeight: 600 }}>
+            <div style={{ padding: 14, background: 'var(--ebf-blue-soft)', borderRadius: 10, color: 'var(--ebf-blue)', fontWeight: 600 }}>
               <CheckCircle2 size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              Entered into December eFIBA Ethiopia Qualifier Bracket!
+              {t.joinedMsg}
             </div>
           ) : (
             <form
@@ -417,10 +474,10 @@ export const EsportsBranch: React.FC = () => {
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
             >
-              <input required placeholder="PSN / Xbox GamerTag" style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1' }} />
-              <input required placeholder="Primary Position (PG / Lock / Center)" style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1' }} />
+              <input required placeholder={t.tagPlaceholder} className="ebf-input" />
+              <input required placeholder={t.posPlaceholder} className="ebf-input" />
               <button type="submit" className="ebf-btn-primary" style={{ justifyContent: 'center' }}>
-                Register for eFIBA Qualifiers
+                {t.registerBtn}
               </button>
             </form>
           )}
@@ -430,11 +487,19 @@ export const EsportsBranch: React.FC = () => {
   );
 };
 
-export const AboutAndDocsBranch: React.FC = () => {
+export const AboutAndDocsBranch: React.FC<{ lang: LanguageMode }> = ({ lang }) => {
+  const [tab, setTab] = useState<'docs' | 'regions'>('docs');
   const [regionQuery, setRegionQuery] = useState('');
-  const [previewDoc, setPreviewDoc] = useState<OfficialDocument>(OFFICIAL_DOCUMENTS[0]);
+  const [previewDocId, setPreviewDocId] = useState<string>(OFFICIAL_DOCUMENTS[0].id);
 
-  const filteredRegions = REGIONAL_FEDERATIONS.filter(
+  const t = UI_COPY[lang].about;
+  const tr = UI_COPY[lang].rankings;
+
+  const docs = OFFICIAL_DOCUMENTS.map((d) => localizeDocument(d, lang));
+  const previewDoc = docs.find((d) => d.id === previewDocId) ?? docs[0];
+
+  const regions = REGIONAL_FEDERATIONS.map((rf) => localizeRegionalFed(rf, lang));
+  const filteredRegions = regions.filter(
     (r) =>
       !regionQuery.trim() ||
       r.name.toLowerCase().includes(regionQuery.toLowerCase()) ||
@@ -454,27 +519,24 @@ export const AboutAndDocsBranch: React.FC = () => {
   };
 
   return (
-    <div className="container-ebf" style={{ paddingTop: 26, paddingBottom: 48 }}>
-      <div className="ebf-card-dark" style={{ padding: 24, marginBottom: 24 }}>
-        <span className="fiba-slant" style={{ background: '#F4B400', color: '#07122B', padding: '4px 12px', fontSize: '0.74rem', fontWeight: 800 }}>
-          ESTABLISHED 1949 · FIBA MEMBER FEDERATION
-        </span>
-        <h1 className="font-display" style={{ fontSize: '2.2rem', margin: '10px 0 6px' }}>
-          ABOUT THE ETHIOPIAN BASKETBALL FEDERATION (EBF)
+    <div className="container-ebf" style={{ paddingTop: 24, paddingBottom: 56 }}>
+      <div className="ebf-card" style={{ padding: '20px 22px', marginBottom: 18 }}>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 6px', color: 'var(--text-heading)' }}>
+          {t.title}
         </h1>
-        <p style={{ margin: 0, color: '#CBD5E1', maxWidth: 780, lineHeight: 1.6 }}>
-          One of Africa’s earliest FIBA members (1949), EBF governs national championships, regional associations, coaching & referee licensing, and grassroots court development across Ethiopia.
+        <p style={{ margin: 0, color: 'var(--text-muted)', maxWidth: 700, lineHeight: 1.55, fontSize: '0.86rem' }}>
+          {t.sub}
         </p>
-        <div className="grid-4" style={{ marginTop: 18 }}>
+        <div className="grid-4" style={{ marginTop: 16 }}>
           {[
-            { label: 'FIBA Affiliation', val: 'Since 1949' },
-            { label: 'Regional Associations', val: '12 Regions & Cities' },
-            { label: 'Registered Players', val: '5,770+ Active' },
-            { label: '2030 Target Courts', val: '50 Solar Hubs' },
+            { label: t.statMember, val: t.statMemberVal },
+            { label: t.statRegions, val: t.statRegionsVal },
+            { label: t.statPlayers, val: t.statPlayersVal },
+            { label: t.statTarget, val: t.statTargetVal },
           ].map((stat) => (
-            <div key={stat.label} style={{ background: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 12 }}>
-              <div style={{ fontSize: '0.73rem', color: '#94A3B8' }}>{stat.label}</div>
-              <div className="font-display" style={{ fontSize: '1.35rem', fontWeight: 800, color: '#F4B400' }}>
+            <div key={stat.label} style={{ background: 'var(--bg-surface)', borderRadius: 10, padding: 12, border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700 }}>{stat.label}</div>
+              <div className="font-display" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ebf-blue)', marginTop: 2 }}>
                 {stat.val}
               </div>
             </div>
@@ -482,104 +544,117 @@ export const AboutAndDocsBranch: React.FC = () => {
         </div>
       </div>
 
-      {/* Regional Federations Directory */}
-      <div className="ebf-card" style={{ padding: 20, marginBottom: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-          <h2 className="font-display" style={{ fontSize: '1.5rem', margin: 0 }}>
-            <Users size={18} color="#0D8A4E" style={{ verticalAlign: 'middle', marginRight: 6 }} />
-            ETHIOPIA REGIONAL FEDERATIONS DIRECTORY
-          </h2>
-          <input
-            value={regionQuery}
-            onChange={(e) => setRegionQuery(e.target.value)}
-            placeholder="Filter region or city (e.g., Hawassa, Oromia)..."
-            style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #CBD5E1', minWidth: 260 }}
-          />
-        </div>
-
-        <div className="grid-3">
-          {filteredRegions.map((rf) => (
-            <div key={rf.id} style={{ padding: 14, borderRadius: 10, border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#07122B' }}>{rf.name}</div>
-              <div style={{ fontSize: '0.78rem', color: '#0D8A4E', fontWeight: 600, marginTop: 2 }}>
-                Hub: {rf.capital}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 10, fontSize: '0.78rem', color: '#334155' }}>
-                <span>Clubs: <strong>{rf.clubs}</strong></span>
-                <span>Players: <strong>{rf.registeredPlayers}</strong></span>
-                <span>Courts: <strong>{rf.courts}</strong></span>
-                <span>Referees: <strong>{rf.referees}</strong></span>
-              </div>
-              <div style={{ marginTop: 10, fontSize: '0.74rem', color: '#64748B' }}>
-                Chair: {rf.president} · {rf.email}
-              </div>
-            </div>
-          ))}
-        </div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+        <button
+          onClick={() => setTab('docs')}
+          className={tab === 'docs' ? 'ebf-btn-primary' : 'ebf-btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        >
+          {t.docsTab}
+        </button>
+        <button
+          onClick={() => setTab('regions')}
+          className={tab === 'regions' ? 'ebf-btn-primary' : 'ebf-btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        >
+          {t.regionsTab}
+        </button>
       </div>
 
-      {/* Official Document Center */}
-      <div className="grid-2">
-        <div className="ebf-card" style={{ padding: 20 }}>
-          <h3 className="font-display" style={{ fontSize: '1.45rem', margin: '0 0 12px' }}>
-            <BookOpen size={18} color="#F4B400" style={{ verticalAlign: 'middle', marginRight: 6 }} />
-            OFFICIAL DOCUMENTS & RULEBOOKS
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {OFFICIAL_DOCUMENTS.map((doc) => (
-              <div
-                key={doc.id}
-                onClick={() => setPreviewDoc(doc)}
+      {tab === 'docs' ? (
+        <div className="grid-2">
+          <div className="ebf-card" style={{ padding: 18 }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 12px', color: 'var(--text-heading)' }}>
+              {t.documentsTitle}
+            </h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {docs.map((doc) => (
+                <div
+                  key={doc.id}
+                  onClick={() => setPreviewDocId(doc.id)}
+                  style={{
+                    padding: 12,
+                    borderRadius: 10,
+                    border: previewDoc.id === doc.id ? '2px solid var(--ebf-blue)' : '1px solid var(--border)',
+                    background: previewDoc.id === doc.id ? 'var(--bg-surface)' : 'var(--bg-card)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <strong style={{ fontSize: '0.86rem', color: 'var(--text-heading)' }}>{doc.title}</strong>
+                    <span style={{ fontSize: '0.72rem', color: '#10B981', fontWeight: 700 }}>{doc.sizeLabel}</span>
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                    {doc.category} · {doc.version}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="ebf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div>
+              <h3 style={{ margin: '0 0 6px', fontSize: '1.05rem', color: 'var(--text-heading)' }}>{previewDoc.title}</h3>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>{previewDoc.summary}</p>
+              <pre
                 style={{
-                  padding: 12,
+                  background: '#0F172A',
+                  color: '#E2E8F0',
+                  padding: 14,
                   borderRadius: 10,
-                  border: previewDoc.id === doc.id ? '2px solid #07122B' : '1px solid #E2E8F0',
-                  background: previewDoc.id === doc.id ? '#F8FAFC' : '#FFFFFF',
-                  cursor: 'pointer',
+                  fontSize: '0.78rem',
+                  whiteSpace: 'pre-wrap',
+                  lineHeight: 1.55,
+                  border: '1px solid var(--border)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ fontSize: '0.88rem' }}>{doc.title}</strong>
-                  <span style={{ fontSize: '0.72rem', color: '#0D8A4E', fontWeight: 700 }}>{doc.sizeLabel}</span>
+                {previewDoc.contentPreview}
+              </pre>
+            </div>
+            <button
+              className="ebf-btn-primary"
+              style={{ justifyContent: 'center', marginTop: 12 }}
+              onClick={() => downloadDoc(previewDoc)}
+            >
+              <Download size={16} /> {t.download} ({previewDoc.sizeLabel})
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="ebf-card" style={{ padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'var(--text-heading)' }}>
+              {t.regionalTitle}
+            </h2>
+            <input
+              value={regionQuery}
+              onChange={(e) => setRegionQuery(e.target.value)}
+              placeholder={t.filterPlaceholder}
+              className="ebf-input"
+              style={{ maxWidth: 260 }}
+            />
+          </div>
+
+          <div className="grid-3">
+            {filteredRegions.map((rf) => (
+              <div key={rf.id} style={{ padding: 14, borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--text-heading)' }}>{rf.name}</div>
+                <div style={{ fontSize: '0.78rem', color: '#10B981', fontWeight: 600, marginTop: 2 }}>
+                  {rf.capital}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: 4 }}>
-                  {doc.category} · {doc.version} · Updated {doc.updated}
+                <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  <span><strong>{rf.clubs}</strong> {tr.clubs}</span>
+                  <span><strong>{rf.courts}</strong> {tr.courts}</span>
+                  <span><strong>{rf.registeredPlayers}</strong> {tr.players}</span>
+                </div>
+                <div style={{ marginTop: 8, fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  {rf.email}
                 </div>
               </div>
             ))}
           </div>
         </div>
-
-        <div className="ebf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <span className="ebf-pill" style={{ background: '#FEF3C7', color: '#92400E' }}>
-              {previewDoc.category}
-            </span>
-            <h3 style={{ margin: '10px 0 6px', fontSize: '1.1rem' }}>{previewDoc.title}</h3>
-            <p style={{ fontSize: '0.85rem', color: '#475569' }}>{previewDoc.summary}</p>
-            <pre
-              style={{
-                background: '#07122B',
-                color: '#E2E8F0',
-                padding: 14,
-                borderRadius: 10,
-                fontSize: '0.8rem',
-                whiteSpace: 'pre-wrap',
-                lineHeight: 1.55,
-              }}
-            >
-              {previewDoc.contentPreview}
-            </pre>
-          </div>
-          <button
-            className="ebf-btn-primary"
-            style={{ justifyContent: 'center', marginTop: 12 }}
-            onClick={() => downloadDoc(previewDoc)}
-          >
-            <Download size={16} /> Download Low-Data Summary ({previewDoc.sizeLabel})
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -1,326 +1,316 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
   BarChart3,
   BookOpen,
-  Calendar,
-  Compass,
-  Flame,
+  ChevronDown,
   Gamepad2,
-  Globe,
+  Moon,
   Newspaper,
   Search,
-  Trophy,
-  Users,
+  Sun,
   Wifi,
 } from 'lucide-react';
-import { CLUBS, GAMES } from '../data/ethiopiaData';
-import { BranchId, GameMatch, LanguageMode } from '../types';
-import { ClubBadge, EbfLogo } from './BrandVisuals';
+import { UI_COPY } from '../i18n/translations';
+import { BranchId, LanguageMode } from '../types';
+import { EbfLogo } from './BrandVisuals';
 
 interface Props {
   activeBranch: BranchId;
   onSelectBranch: (b: BranchId) => void;
   lang: LanguageMode;
-  onToggleLang: () => void;
+  onSetLang: (l: LanguageMode) => void;
+  dark: boolean;
+  onToggleDark: () => void;
   lowData: boolean;
   onToggleLowData: () => void;
   onOpenSearch: () => void;
-  onSelectGame: (g: GameMatch) => void;
 }
-
-const NAV_ITEMS: { id: BranchId; en: string; am: string; icon: React.ReactNode }[] = [
-  { id: 'home', en: 'Home', am: 'መነሻ', icon: <Compass size={15} /> },
-  { id: 'competitions', en: 'Competitions', am: 'ውድድሮች', icon: <Trophy size={15} /> },
-  { id: 'national-teams', en: 'National Teams', am: 'ብሔራዊ ቡድኖች', icon: <Users size={15} /> },
-  { id: '3x3', en: '3x3 Ethiopia', am: '3x3 ኢትዮጵያ', icon: <Flame size={15} /> },
-  { id: 'rankings', en: 'Rankings', am: 'ደረጃዎች', icon: <BarChart3 size={15} /> },
-  { id: 'news', en: 'News & Watch', am: 'ዜና እና ሚዲያ', icon: <Newspaper size={15} /> },
-  { id: 'development', en: 'Development & Courts', am: 'ልማት እና ሜዳዎች', icon: <Award size={15} /> },
-  { id: 'esports', en: 'eFIBA Ethiopia', am: 'ኢ-ስፖርት', icon: <Gamepad2 size={15} /> },
-  { id: 'about', en: 'About EBF & Docs', am: 'ስለ ፌዴሬሽኑ', icon: <BookOpen size={15} /> },
-];
 
 export const ScoreTickerAndNav: React.FC<Props> = ({
   activeBranch,
   onSelectBranch,
   lang,
-  onToggleLang,
+  onSetLang,
+  dark,
+  onToggleDark,
   lowData,
   onToggleLowData,
   onOpenSearch,
-  onSelectGame,
 }) => {
-  const [tickerFilter, setTickerFilter] = useState<'ALL' | GameMatch['category']>('ALL');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const t = UI_COPY[lang];
 
-  const visibleGames =
-    tickerFilter === 'ALL' ? GAMES : GAMES.filter((g) => g.category === tickerFilter);
+  const PRIMARY_NAV: { id: BranchId; label: string }[] = [
+    { id: 'home', label: t.nav.home },
+    { id: 'competitions', label: t.nav.competitions },
+    { id: 'national-teams', label: t.nav.nationalTeams },
+    { id: '3x3', label: t.nav.tour3x3 },
+  ];
 
-  const getClub = (id: string) => CLUBS.find((c) => c.id === id);
+  const MORE_NAV: { id: BranchId; label: string; icon: React.ReactNode }[] = [
+    { id: 'news', label: t.nav.news, icon: <Newspaper size={15} /> },
+    { id: 'rankings', label: t.nav.rankings, icon: <BarChart3 size={15} /> },
+    { id: 'development', label: t.nav.development, icon: <Award size={15} /> },
+    { id: 'esports', label: t.nav.esports, icon: <Gamepad2 size={15} /> },
+    { id: 'about', label: t.nav.about, icon: <BookOpen size={15} /> },
+  ];
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const activeMoreItem = MORE_NAV.find((m) => m.id === activeBranch);
 
   return (
-    <>
-      {/* Top FIBA-style Scoreboard Strip */}
-      <div className="ebf-ticker-bar">
-        <div
-          className="container-ebf"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            paddingTop: '8px',
-            paddingBottom: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            <Calendar size={14} color="#F4B400" />
-            <span className="font-display" style={{ fontWeight: 700, fontSize: '0.86rem', color: '#F4B400' }}>
-              {lang === 'am' ? 'የጨዋታ ማዕከል' : 'MATCH CENTER'}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: 4, flexShrink: 0 }} className="hide-mobile">
-            {(['ALL', 'Premier League', 'National Team', 'Women', 'Youth U18'] as const).map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setTickerFilter(cat)}
-                style={{
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '3px 8px',
-                  fontSize: '0.72rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  background: tickerFilter === cat ? '#F4B400' : 'rgba(255,255,255,0.08)',
-                  color: tickerFilter === cat ? '#07122B' : '#CBD5E1',
-                }}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div
-            className="no-scrollbar"
-            style={{
-              display: 'flex',
-              gap: '10px',
-              overflowX: 'auto',
-              flex: 1,
-              paddingBottom: 2,
-            }}
-          >
-            {visibleGames.map((g) => {
-              const home = getClub(g.homeTeamId);
-              const away = getClub(g.awayTeamId);
-              return (
-                <button
-                  key={g.id}
-                  onClick={() => onSelectGame(g)}
-                  style={{
-                    flexShrink: 0,
-                    background: g.status === 'LIVE' ? 'rgba(217, 45, 32, 0.16)' : 'rgba(255,255,255,0.05)',
-                    border:
-                      g.status === 'LIVE'
-                        ? '1px solid rgba(255, 59, 48, 0.5)'
-                        : '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: 8,
-                    padding: '6px 10px',
-                    color: '#F8FAFC',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    textAlign: 'left',
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.68rem', color: '#CBD5E1' }}>
-                      {g.status === 'LIVE' && <span className="live-dot" />}
-                      <span style={{ fontWeight: 700, color: g.status === 'LIVE' ? '#FCA5A5' : '#94A3B8' }}>
-                        {g.quarterOrTime}
-                      </span>
-                      <span>· {g.city}</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, fontSize: '0.8rem', fontWeight: 700 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {home && (
-                          <ClubBadge
-                            shortName={home.shortName}
-                            primary={home.primaryColor}
-                            secondary={home.secondaryColor}
-                            size={18}
-                          />
-                        )}
-                        {home?.shortName}
-                      </span>
-                      <span style={{ color: '#F4B400' }}>
-                        {g.status === 'UPCOMING' ? 'vs' : `${g.homeScore} - ${g.awayScore}`}
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {away?.shortName}
-                        {away && (
-                          <ClubBadge
-                            shortName={away.shortName}
-                            primary={away.primaryColor}
-                            secondary={away.secondaryColor}
-                            size={18}
-                          />
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Sticky Header & Branches Bar */}
-      <header className="ebf-header">
-        <div
-          className="container-ebf"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 16,
-            paddingTop: 10,
-            paddingBottom: 8,
-          }}
-        >
+    <header className="ebf-header">
+      <div
+        className="container-ebf"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 14,
+          minHeight: 60,
+          flexWrap: 'wrap',
+          paddingTop: 8,
+          paddingBottom: 8,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
           <button
             onClick={() => onSelectBranch('home')}
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#FFFFFF',
+              color: 'var(--text-primary)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
+              gap: 10,
               padding: 0,
               textAlign: 'left',
             }}
           >
-            <EbfLogo size={42} />
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 9,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <EbfLogo size={26} />
+            </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="font-display" style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '0.04em' }}>
-                  ETHIOPIA BASKETBALL
-                </span>
-                <span
-                  className="fiba-slant"
-                  style={{
-                    background: '#0D8A4E',
-                    color: '#FFFFFF',
-                    fontSize: '0.68rem',
-                    fontWeight: 800,
-                    padding: '2px 9px',
-                  }}
-                >
-                  FIBA ZONE 5
-                </span>
+              <div
+                style={{
+                  fontWeight: 800,
+                  fontSize: '0.82rem',
+                  letterSpacing: '0.09em',
+                  textTransform: 'uppercase',
+                  lineHeight: 1.1,
+                  color: 'var(--text-heading)',
+                }}
+              >
+                {t.brandTitle}
               </div>
-              <div style={{ fontSize: '0.73rem', color: '#CBD5E1' }}>
-                {lang === 'am'
-                  ? 'የኢትዮጵያ ቅርጫት ኳስ ፌዴሬሽን · ከ1949 ጀምሮ የፊባ አባል'
-                  : 'Ethiopian Basketball Federation (EBF) · FIBA Member Since 1949'}
+              <div
+                style={{
+                  fontSize: '0.68rem',
+                  fontWeight: 600,
+                  color: 'var(--text-muted)',
+                  marginTop: 1,
+                }}
+              >
+                {t.brandSub}
               </div>
             </div>
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              onClick={onOpenSearch}
-              className="ebf-btn-outline"
-              style={{
-                borderColor: 'rgba(255,255,255,0.22)',
-                color: '#E2E8F0',
-                padding: '7px 12px',
-                fontSize: '0.82rem',
-              }}
-              title="Search clubs, players, news, docs"
-            >
-              <Search size={15} />
-              <span className="hide-mobile">{lang === 'am' ? 'ፈልግ' : 'Search'}</span>
-            </button>
-
-            <button
-              onClick={onToggleLowData}
-              style={{
-                background: lowData ? '#0D8A4E' : 'rgba(255,255,255,0.1)',
-                color: '#FFFFFF',
-                border: '1px solid rgba(255,255,255,0.2)',
-                borderRadius: 8,
-                padding: '7px 10px',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-              title="Low-Bandwidth Data-Saver Mode for slow mobile networks"
-            >
-              <Wifi size={14} />
-              <span className="hide-mobile">{lowData ? 'Lite Data: ON' : 'Lite Data'}</span>
-            </button>
-
-            <button
-              onClick={onToggleLang}
-              style={{
-                background: 'rgba(244, 180, 0, 0.16)',
-                color: '#F4B400',
-                border: '1px solid rgba(244, 180, 0, 0.45)',
-                borderRadius: 8,
-                padding: '7px 11px',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
-            >
-              <Globe size={14} />
-              {lang === 'en' ? 'EN / አማ' : 'አማ / EN'}
-            </button>
-          </div>
-        </div>
-
-        {/* All FIBA Branches Navigation Strip */}
-        <div
-          style={{
-            borderTop: '1px solid rgba(255,255,255,0.1)',
-            background: 'rgba(4, 11, 28, 0.42)',
-          }}
-        >
-          <div
-            className="container-ebf no-scrollbar"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              overflowX: 'auto',
-              paddingTop: 6,
-              paddingBottom: 6,
-            }}
-          >
-            {NAV_ITEMS.map((item) => (
+          <nav style={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            {PRIMARY_NAV.map((item) => (
               <button
                 key={item.id}
-                onClick={() => onSelectBranch(item.id)}
-                className={`ebf-nav-btn ${activeBranch === item.id ? 'active' : ''}`}
+                onClick={() => {
+                  onSelectBranch(item.id);
+                  setMoreOpen(false);
+                }}
+                className={`ebf-nav-link ${activeBranch === item.id ? 'active' : ''}`}
               >
-                {item.icon}
-                <span>{lang === 'am' ? item.am : item.en}</span>
+                {item.label}
               </button>
             ))}
-          </div>
+
+            <div ref={moreRef} style={{ position: 'relative' }}>
+              <button
+                onClick={() => setMoreOpen((prev) => !prev)}
+                className={`ebf-nav-link ${activeMoreItem ? 'active' : ''}`}
+                aria-expanded={moreOpen}
+              >
+                <span>{activeMoreItem ? activeMoreItem.label : t.nav.more}</span>
+                <ChevronDown size={13} />
+              </button>
+
+              {moreOpen && (
+                <div
+                  className="ebf-card"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 8px)',
+                    left: 0,
+                    minWidth: 205,
+                    padding: 6,
+                    zIndex: 50,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                  }}
+                >
+                  {MORE_NAV.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        onSelectBranch(item.id);
+                        setMoreOpen(false);
+                      }}
+                      className={`ebf-nav-link ${activeBranch === item.id ? 'active' : ''}`}
+                      style={{
+                        width: '100%',
+                        justifyContent: 'flex-start',
+                        padding: '9px 10px',
+                        textTransform: 'none',
+                        letterSpacing: '0.01em',
+                        fontSize: '0.84rem',
+                      }}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
         </div>
-      </header>
-    </>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 2,
+              padding: 3,
+              borderRadius: 8,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border)',
+            }}
+          >
+            <button
+              onClick={() => onSetLang('en')}
+              style={{
+                border: 'none',
+                borderRadius: 6,
+                padding: '4px 8px',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: lang === 'en' ? 'var(--ebf-blue)' : 'transparent',
+                color: lang === 'en' ? '#FFFFFF' : 'var(--text-muted)',
+              }}
+            >
+              EN
+            </button>
+            <button
+              onClick={() => onSetLang('am')}
+              style={{
+                border: 'none',
+                borderRadius: 6,
+                padding: '4px 8px',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: lang === 'am' ? 'var(--ebf-blue)' : 'transparent',
+                color: lang === 'am' ? '#FFFFFF' : 'var(--text-muted)',
+              }}
+            >
+              አማ
+            </button>
+          </div>
+
+          <button
+            onClick={onToggleDark}
+            aria-label={dark ? t.controls.themeLight : t.controls.themeDark}
+            title={dark ? t.controls.themeLight : t.controls.themeDark}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 9,
+              border: '1px solid var(--border)',
+              background: 'var(--bg-surface)',
+              color: dark ? '#FBBF24' : 'var(--text-secondary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            {dark ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+
+          <button
+            onClick={onOpenSearch}
+            aria-label={t.controls.searchTitle}
+            title={t.controls.searchTitle}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 9,
+              border: '1px solid var(--border)',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-secondary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <Search size={15} />
+          </button>
+
+          <button
+            onClick={onToggleLowData}
+            aria-label={lowData ? t.controls.liteOn : t.controls.liteOff}
+            title={lowData ? t.controls.liteOn : t.controls.liteOff}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 9,
+              border: lowData ? '1px solid #10B981' : '1px solid var(--border)',
+              background: lowData ? 'rgba(16, 185, 129, 0.14)' : 'var(--bg-surface)',
+              color: lowData ? '#10B981' : 'var(--text-muted)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <Wifi size={15} />
+          </button>
+        </div>
+      </div>
+    </header>
   );
 };

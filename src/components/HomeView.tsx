@@ -1,21 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Award,
   BarChart3,
+  Check,
   Flame,
-  Gamepad2,
-  MapPin,
-  Play,
-  Radio,
-  Sun,
+  Info,
+  Share2,
   Trophy,
   Users,
 } from 'lucide-react';
-import { CLUBS, COMPETITIONS, GAMES, NEWS_ARTICLES, PLAYERS } from '../data/ethiopiaData';
-import { COURT_PROJECTS, FIBA_RANKING_OVERVIEW, MEDIA_HIGHLIGHTS } from '../data/branchesData';
+import { CLUBS, GAMES, NEWS_ARTICLES } from '../data/ethiopiaData';
+import {
+  UI_COPY,
+  localizeArticle,
+  localizeClub,
+  localizeGame,
+} from '../i18n/translations';
 import { BranchId, GameMatch, LanguageMode, NewsArticle } from '../types';
-import { ClubBadge, HeroCourtBackdrop, RankingSparkline } from './BrandVisuals';
+import { ClubBadge, EbfLogo } from './BrandVisuals';
 
 interface Props {
   lang: LanguageMode;
@@ -24,486 +27,446 @@ interface Props {
   onSelectArticle: (a: NewsArticle) => void;
 }
 
+function getRecentForm(streak: string, wins: number, losses: number): ('W' | 'L')[] {
+  const count = Math.min(5, Math.max(1, parseInt(streak.slice(1), 10) || 1));
+  const lastType: 'W' | 'L' = streak.startsWith('L') ? 'L' : 'W';
+  const otherType: 'W' | 'L' = lastType === 'W' ? 'L' : 'W';
+  const arr: ('W' | 'L')[] = [];
+  for (let i = 0; i < 5 - count; i++) {
+    arr.push(i === 0 && wins >= losses ? 'W' : otherType);
+  }
+  for (let i = 0; i < count; i++) {
+    arr.push(lastType);
+  }
+  return arr.slice(-5);
+}
+
 export const HomeView: React.FC<Props> = ({ lang, onNavigate, onSelectGame, onSelectArticle }) => {
-  const featuredStory = NEWS_ARTICLES[0];
-  const secondaryStories = NEWS_ARTICLES.slice(1, 5);
-  const liveGame = GAMES[0];
-  const homeClub = CLUBS.find((c) => c.id === liveGame.homeTeamId);
-  const awayClub = CLUBS.find((c) => c.id === liveGame.awayTeamId);
-  const topStandings = CLUBS.filter((c) => c.division === 'Men Premier').slice(0, 5);
-  const featuredPlayers = PLAYERS.slice(0, 4);
+  const [division, setDivision] = useState<'Men Premier' | 'Women Premier'>('Men Premier');
+  const [copied, setCopied] = useState(false);
+
+  const t = UI_COPY[lang].home;
+  const featuredStory = localizeArticle(NEWS_ARTICLES[0], lang);
+  const latestStories = NEWS_ARTICLES.slice(1, 4).map((a) => localizeArticle(a, lang));
+  const rawLiveGame = GAMES[0];
+  const liveGame = localizeGame(rawLiveGame, lang);
+  const rawHomeClub = CLUBS.find((c) => c.id === rawLiveGame.homeTeamId);
+  const rawAwayClub = CLUBS.find((c) => c.id === rawLiveGame.awayTeamId);
+  const homeClub = rawHomeClub ? localizeClub(rawHomeClub, lang) : undefined;
+  const awayClub = rawAwayClub ? localizeClub(rawAwayClub, lang) : undefined;
+  const standings = CLUBS.filter((c) => c.division === division).map((c) => localizeClub(c, lang));
+
+  const divisionLabel = division === 'Men Premier' ? t.menPremier : t.womenPremier;
+
+  const handleShare = async () => {
+    const shareData = {
+      title: `${t.headerTitle} – ${divisionLabel}`,
+      text: `${t.headerTitle} (${divisionLabel})`,
+      url: window.location.href,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      }
+    } catch {
+      // User cancelled share sheet
+    }
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 28, paddingBottom: 48 }}>
-      {/* HERO BROADCAST SECTION */}
-      <section
-        style={{
-          background: 'linear-gradient(125deg, #07122B 0%, #0D1E45 55%, #0B3A2D 100%)',
-          color: '#FFFFFF',
-          position: 'relative',
-          overflow: 'hidden',
-          padding: '34px 0 38px',
-        }}
-      >
-        <HeroCourtBackdrop />
-        <div className="container-ebf" style={{ position: 'relative', zIndex: 2 }}>
-          <div className="grid-2" style={{ alignItems: 'center', gap: 28 }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-                <span className="fiba-slant" style={{ background: '#F4B400', color: '#07122B', padding: '4px 12px', fontWeight: 800, fontSize: '0.74rem' }}>
-                  FIBA AFROBASKET ZONE 5
-                </span>
-                <span style={{ fontSize: '0.82rem', color: '#A7F3D0', fontWeight: 600 }}>
-                  {lang === 'am' ? 'ዋና ዜና · አዲስ አበባ' : 'HEADLINE · ADDIS ABABA'}
-                </span>
-              </div>
-
-              <h1
-                className="font-display"
-                style={{ fontSize: 'clamp(2rem, 4vw, 3.1rem)', lineHeight: 1.04, margin: '0 0 12px', fontWeight: 800 }}
-              >
-                {lang === 'am' ? featuredStory.amharicTitle : featuredStory.title}
-              </h1>
-
-              <p style={{ color: '#CBD5E1', fontSize: '0.98rem', lineHeight: 1.6, margin: '0 0 20px', maxWidth: 600 }}>
-                {featuredStory.summary}
-              </p>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <button className="ebf-btn-primary" onClick={() => onSelectArticle(featuredStory)}>
-                  {lang === 'am' ? 'ሙሉ ዘገባ አንብብ' : 'Read Full Story'} <ArrowRight size={16} />
-                </button>
-                <button className="ebf-btn-outline" onClick={() => onNavigate('competitions')}>
-                  <Trophy size={16} /> {lang === 'am' ? 'ውድድሮች እና ደረጃ' : 'Explore Competitions'}
-                </button>
-                <button className="ebf-btn-outline" onClick={() => onNavigate('development')}>
-                  <Sun size={16} /> {lang === 'am' ? 'የሶላር ሜዳዎች' : 'Solar Courts & Youth'}
-                </button>
-              </div>
-            </div>
-
-            {/* Right Column: Live Featured Match Card */}
+    <div className="container-ebf" style={{ paddingTop: 24, paddingBottom: 56, display: 'flex', flexDirection: 'column', gap: 22 }}>
+      {/* 1. FEDERATION HEADER CARD */}
+      <section className="ebf-card" style={{ padding: '20px 22px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div
-              className="ebf-card-dark"
               style={{
-                padding: 20,
-                background: 'rgba(4, 11, 28, 0.78)',
-                backdropFilter: 'blur(8px)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: '0.76rem', fontWeight: 800, color: '#FCA5A5' }}>
-                  <span className="live-dot" /> LIVE PREMIER LEAGUE
-                </span>
-                <span style={{ fontSize: '0.76rem', color: '#F4B400', fontWeight: 700 }}>{liveGame.quarterOrTime}</span>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-                <div>
-                  {homeClub && (
-                    <ClubBadge shortName={homeClub.shortName} primary={homeClub.primaryColor} secondary={homeClub.secondaryColor} size={46} />
-                  )}
-                  <div style={{ fontWeight: 700, marginTop: 6, fontSize: '0.94rem' }}>{homeClub?.name}</div>
-                </div>
-                <div>
-                  <div className="font-display" style={{ fontSize: '2.4rem', fontWeight: 800, color: '#F4B400' }}>
-                    {liveGame.homeScore} - {liveGame.awayScore}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>{liveGame.venue}</div>
-                </div>
-                <div>
-                  {awayClub && (
-                    <ClubBadge shortName={awayClub.shortName} primary={awayClub.primaryColor} secondary={awayClub.secondaryColor} size={46} />
-                  )}
-                  <div style={{ fontWeight: 700, marginTop: 6, fontSize: '0.94rem' }}>{awayClub?.name}</div>
-                </div>
-              </div>
-
-              <div style={{ marginTop: 14, padding: '10px 12px', background: 'rgba(255,255,255,0.05)', borderRadius: 8, fontSize: '0.8rem', color: '#E2E8F0' }}>
-                {liveGame.playByPlay[0]}
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', color: '#34D399' }}>
-                  <Radio size={14} /> {liveGame.radioStream}
-                </span>
-                <button className="ebf-btn-primary" style={{ padding: '7px 14px', fontSize: '0.82rem' }} onClick={() => onSelectGame(liveGame)}>
-                  Box Score
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ALL FIBA-STYLE BRANCH QUICK ACCESS GRID */}
-      <section className="container-ebf">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-          <h2 className="font-display" style={{ fontSize: '1.6rem', margin: 0 }}>
-            {lang === 'am' ? 'ሁሉም የኢትዮጵያ ቅርጫት ኳስ ዘርፎች' : 'ETHIOPIA BASKETBALL PORTAL BRANCHES'}
-          </h2>
-          <span style={{ fontSize: '0.82rem', color: '#475569' }}>Full FIBA-grade ecosystem adapted for Ethiopia</span>
-        </div>
-
-        <div className="grid-4">
-          {[
-            { id: 'competitions' as BranchId, title: 'Competitions & Brackets', sub: 'Premier League, Women, ASBL U18, Zone 5', icon: <Trophy size={20} color="#F4B400" />, bg: '#07122B' },
-            { id: 'national-teams' as BranchId, title: 'National Teams (Walias)', sub: 'Senior Men, Women, U18 & Diaspora Pathway', icon: <Users size={20} color="#0D8A4E" />, bg: '#0A2E25' },
-            { id: '3x3' as BranchId, title: 'FIBA 3x3 Ethiopia', sub: 'Meskel Square, Hawassa, Bahir Dar Tour & Rules', icon: <Flame size={20} color="#F97316" />, bg: '#2B140B' },
-            { id: 'development' as BranchId, title: 'Solar Courts & Coaching', sub: 'WABC Coaches, iRef, Basketball For Good', icon: <Award size={20} color="#38BDF8" />, bg: '#0C243D' },
-          ].map((card) => (
-            <button
-              key={card.id}
-              onClick={() => onNavigate(card.id)}
-              style={{
-                textAlign: 'left',
-                border: 'none',
-                borderRadius: 12,
-                padding: 16,
-                background: card.bg,
-                color: '#FFFFFF',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                {card.icon}
-                <ArrowRight size={15} color="#94A3B8" />
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{card.title}</div>
-              <div style={{ fontSize: '0.78rem', color: '#CBD5E1' }}>{card.sub}</div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* TOP STORIES + PREMIER STANDINGS */}
-      <section className="container-ebf">
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)', gap: 22 }} className="home-split">
-          {/* Stories */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h2 className="font-display" style={{ fontSize: '1.55rem', margin: 0 }}>
-                {lang === 'am' ? 'የቅርብ ጊዜ ዜናዎች' : 'LATEST FEDERATION NEWS'}
-              </h2>
-              <button className="ebf-btn-outline" style={{ padding: '6px 12px' }} onClick={() => onNavigate('news')}>
-                All News
-              </button>
-            </div>
-            <div className="grid-2">
-              {secondaryStories.map((story) => (
-                <article
-                  key={story.id}
-                  className="ebf-card"
-                  style={{ padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                  onClick={() => onSelectArticle(story)}
-                >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <span
-                        className="ebf-pill"
-                        style={{ background: `${story.accentColor}18`, color: story.accentColor }}
-                      >
-                        {story.category}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: '#64748B' }}>{story.date}</span>
-                    </div>
-                    <h3 style={{ margin: '0 0 8px', fontSize: '1rem', lineHeight: 1.35 }}>{story.title}</h3>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.5 }}>{story.summary}</p>
-                  </div>
-                  <div style={{ marginTop: 12, fontSize: '0.76rem', color: '#0D8A4E', fontWeight: 700 }}>
-                    {story.location} · {story.readTime} →
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          {/* Premier League Standings Snapshot */}
-          <div className="ebf-card" style={{ padding: 18 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 className="font-display" style={{ fontSize: '1.35rem', margin: 0 }}>
-                ETHIOPIAN PREMIER LEAGUE
-              </h3>
-              <button
-                onClick={() => onNavigate('competitions')}
-                style={{ background: 'transparent', border: 'none', color: '#0D8A4E', fontWeight: 700, cursor: 'pointer' }}
-              >
-                Full Table →
-              </button>
-            </div>
-
-            <table className="ebf-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Club</th>
-                  <th>W-L</th>
-                  <th>PTS</th>
-                  <th>STRK</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topStandings.map((team, idx) => (
-                  <tr key={team.id}>
-                    <td style={{ fontWeight: 800, color: idx < 2 ? '#0D8A4E' : '#475569' }}>{idx + 1}</td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <ClubBadge
-                          shortName={team.shortName}
-                          primary={team.primaryColor}
-                          secondary={team.secondaryColor}
-                          size={24}
-                        />
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{team.name}</div>
-                          <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{team.city}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      {team.w}-{team.l}
-                    </td>
-                    <td style={{ fontWeight: 800 }}>{team.pts}</td>
-                    <td>
-                      <span
-                        className="ebf-pill"
-                        style={{
-                          background: team.streak.startsWith('W') ? '#D1FAE5' : '#FEE2E2',
-                          color: team.streak.startsWith('W') ? '#065F46' : '#991B1B',
-                        }}
-                      >
-                        {team.streak}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div style={{ marginTop: 14, padding: 12, background: '#F8FAFC', borderRadius: 10, fontSize: '0.8rem', color: '#334155' }}>
-              <strong>Road to BAL Pathway:</strong> The Ethiopian Premier League champion earns direct qualification to the Basketball Africa League (BAL) East Division qualifiers.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* NATIONAL STARS & FIBA RANKINGS BAND */}
-      <section style={{ background: '#07122B', color: '#FFFFFF', padding: '32px 0' }}>
-        <div className="container-ebf">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <h2 className="font-display" style={{ fontSize: '1.65rem', margin: 0, color: '#F4B400' }}>
-                FIBA WORLD & AFRICA RANKINGS · ETHIOPIA RISE
-              </h2>
-              <div style={{ fontSize: '0.84rem', color: '#94A3B8' }}>
-                Powered by 5x5 Zone 5 wins and nationwide 3x3 urban tour points
-              </div>
-            </div>
-            <button className="ebf-btn-primary" onClick={() => onNavigate('rankings')}>
-              <BarChart3 size={16} /> Full Rankings Center
-            </button>
-          </div>
-
-          <div className="grid-4" style={{ marginBottom: 24 }}>
-            {FIBA_RANKING_OVERVIEW.map((r) => (
-              <div key={r.category} className="ebf-card-dark" style={{ padding: 16 }}>
-                <div style={{ fontSize: '0.78rem', color: '#94A3B8', fontWeight: 600 }}>{r.category}</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                  <div>
-                    <div className="font-display" style={{ fontSize: '2rem', fontWeight: 800, color: '#FFFFFF' }}>
-                      {r.worldRank}
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#34D399', fontWeight: 700 }}>{r.delta}</div>
-                  </div>
-                  <RankingSparkline values={r.trend} />
-                </div>
-                <div style={{ marginTop: 8, fontSize: '0.75rem', color: '#CBD5E1' }}>
-                  Africa: <strong>{r.africaRank}</strong> · Zone 5: <strong>{r.zone5Rank}</strong>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h3 className="font-display" style={{ fontSize: '1.4rem', margin: 0 }}>
-              ETHIOPIA PLAYER SPOTLIGHT
-            </h3>
-            <button
-              onClick={() => onNavigate('national-teams')}
-              style={{ background: 'transparent', border: 'none', color: '#F4B400', fontWeight: 700, cursor: 'pointer' }}
-            >
-              All National Players →
-            </button>
-          </div>
-
-          <div className="grid-4">
-            {featuredPlayers.map((p) => (
-              <div
-                key={p.id}
-                onClick={() => onNavigate('national-teams')}
-                style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  borderRadius: 12,
-                  padding: 15,
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="ebf-pill" style={{ background: '#0D8A4E', color: '#FFFFFF' }}>
-                    #{p.number} · {p.position}
-                  </span>
-                  <span style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>{p.heightCm} cm</span>
-                </div>
-                <div style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: 10 }}>{p.name}</div>
-                <div style={{ fontSize: '0.78rem', color: '#F4B400' }}>{p.amharicName} · {p.birthplace}</div>
-                <div style={{ display: 'flex', gap: 12, marginTop: 12, fontSize: '0.8rem' }}>
-                  <span><strong>{p.ppg}</strong> PPG</span>
-                  <span><strong>{p.rpg}</strong> RPG</span>
-                  <span><strong>{p.apg}</strong> APG</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* COURTSIDE ETHIOPIA + DEVELOPING-NATION INFRASTRUCTURE + ESPORTS */}
-      <section className="container-ebf">
-        <div className="grid-3">
-          {/* Courtside Low-Bandwidth Watch */}
-          <div className="ebf-card" style={{ padding: 18 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 className="font-display" style={{ fontSize: '1.3rem', margin: 0 }}>COURTSIDE ETHIOPIA</h3>
-              <span className="ebf-pill" style={{ background: '#FEF3C7', color: '#92400E' }}>240p + Audio</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {MEDIA_HIGHLIGHTS.slice(0, 3).map((m) => (
-                <div
-                  key={m.id}
-                  onClick={() => onNavigate('news')}
-                  style={{
-                    padding: 10,
-                    borderRadius: 10,
-                    border: '1px solid #E2E8F0',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 9,
-                      background: m.accent,
-                      color: '#FFFFFF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Play size={16} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.82rem', lineHeight: 1.3 }}>{m.title}</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: 2 }}>
-                      {m.duration} · {m.lowDataSize}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Solar Court Infrastructure */}
-          <div className="ebf-card" style={{ padding: 18 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 className="font-display" style={{ fontSize: '1.3rem', margin: 0 }}>SOLAR COURTS PROGRESS</h3>
-              <button
-                onClick={() => onNavigate('development')}
-                style={{ border: 'none', background: 'transparent', color: '#0D8A4E', fontWeight: 700, cursor: 'pointer' }}
-              >
-                Map →
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {COURT_PROJECTS.slice(0, 4).map((c) => (
-                <div key={c.id} style={{ fontSize: '0.82rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-                    <span>
-                      <MapPin size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} color="#0D8A4E" />
-                      {c.city}
-                    </span>
-                    <span style={{ color: c.progressPct === 100 ? '#0D8A4E' : '#B45309' }}>{c.progressPct}%</span>
-                  </div>
-                  <div style={{ height: 6, background: '#E2E8F0', borderRadius: 99, marginTop: 5, overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        width: `${c.progressPct}%`,
-                        height: '100%',
-                        background: c.progressPct === 100 ? '#0D8A4E' : '#F4B400',
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Active Competitions + eFIBA */}
-          <div className="ebf-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <h3 className="font-display" style={{ fontSize: '1.3rem', margin: 0 }}>ACTIVE COMPETITIONS</h3>
-                <span className="ebf-pill" style={{ background: '#DBEAFE', color: '#1E40AF' }}>5 Circuits</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {COMPETITIONS.slice(0, 3).map((comp) => (
-                  <div
-                    key={comp.id}
-                    onClick={() => onNavigate('competitions')}
-                    style={{
-                      padding: '8px 10px',
-                      background: '#F8FAFC',
-                      borderRadius: 8,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{comp.name}</div>
-                    <div style={{ fontSize: '0.73rem', color: '#64748B' }}>
-                      {comp.teamsCount} Teams · {comp.status}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <button
-              onClick={() => onNavigate('esports')}
-              style={{
-                marginTop: 12,
-                width: '100%',
-                padding: '10px 12px',
-                borderRadius: 10,
-                border: 'none',
-                background: '#07122B',
-                color: '#F4B400',
-                fontWeight: 700,
-                cursor: 'pointer',
+                width: 54,
+                height: 54,
+                borderRadius: 14,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 8,
+                flexShrink: 0,
               }}
             >
-              <Gamepad2 size={16} /> eFIBA Ethiopia Africa Qualifiers →
+              <EbfLogo size={40} />
+            </div>
+            <div>
+              <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 3px', color: 'var(--text-heading)', letterSpacing: '-0.01em' }}>
+                {t.headerTitle}
+              </h1>
+              <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                {t.headerSub}
+              </p>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '7px 14px',
+              borderRadius: 999,
+              background: 'rgba(16, 185, 129, 0.1)',
+              border: '1px solid rgba(16, 185, 129, 0.3)',
+              color: '#10B981',
+              fontSize: '0.74rem',
+              fontWeight: 800,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+            }}
+          >
+            <span className="live-dot" />
+            <span>{t.liveRound}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. LIVE MATCH & FEATURED STORY ROW */}
+      <section className="grid-2">
+        <div className="ebf-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', fontWeight: 800, color: '#F43F5E', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+              <span className="live-dot-red" /> {liveGame.competitionName}
+            </span>
+            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ebf-blue)' }}>{liveGame.quarterOrTime}</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 10, textAlign: 'center' }}>
+            <div>
+              {homeClub && (
+                <ClubBadge shortName={homeClub.shortName} primary={homeClub.primaryColor} secondary={homeClub.secondaryColor} size={40} />
+              )}
+              <div style={{ fontWeight: 700, fontSize: '0.88rem', marginTop: 6 }}>{homeClub?.name}</div>
+            </div>
+
+            <div>
+              <div className="font-display tabular-nums" style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--text-heading)', lineHeight: 1 }}>
+                {liveGame.homeScore} - {liveGame.awayScore}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>{liveGame.venue}</div>
+            </div>
+
+            <div>
+              {awayClub && (
+                <ClubBadge shortName={awayClub.shortName} primary={awayClub.primaryColor} secondary={awayClub.secondaryColor} size={40} />
+              )}
+              <div style={{ fontWeight: 700, fontSize: '0.88rem', marginTop: 6 }}>{awayClub?.name}</div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              className="ebf-btn-primary"
+              style={{ flex: 1, justifyContent: 'center', padding: '8px 12px', fontSize: '0.82rem' }}
+              onClick={() => onSelectGame(rawLiveGame)}
+            >
+              {t.viewBoxScore}
             </button>
+            <button
+              className="ebf-btn-outline"
+              style={{ padding: '8px 12px', fontSize: '0.82rem' }}
+              onClick={() => onNavigate('competitions')}
+            >
+              {t.allMatches}
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="ebf-card"
+          style={{ padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}
+          onClick={() => onSelectArticle(NEWS_ARTICLES[0])}
+        >
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--ebf-blue)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                {t.topStory} · {featuredStory.category}
+              </span>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{featuredStory.date}</span>
+            </div>
+            <h2 style={{ margin: '0 0 8px', fontSize: '1.15rem', lineHeight: 1.32, color: 'var(--text-heading)' }}>
+              {featuredStory.title}
+            </h2>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              {featuredStory.summary}
+            </p>
+          </div>
+
+          <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ebf-blue)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              {t.readStory} <ArrowRight size={14} />
+            </span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{featuredStory.readTime}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. LIVE STANDINGS TABLE */}
+      <section>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {(['Men Premier', 'Women Premier'] as const).map((div) => (
+              <button
+                key={div}
+                onClick={() => setDivision(div)}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: 999,
+                  border: division === div ? '1px solid var(--ebf-blue)' : '1px solid var(--border)',
+                  background: division === div ? 'var(--ebf-blue)' : 'var(--bg-card)',
+                  color: division === div ? '#FFFFFF' : 'var(--text-secondary)',
+                  fontWeight: 700,
+                  fontSize: '0.78rem',
+                  cursor: 'pointer',
+                }}
+              >
+                {div === 'Men Premier' ? t.menPremier : t.womenPremier}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              onClick={handleShare}
+              className="ebf-btn-outline"
+              style={{ padding: '6px 12px', fontSize: '0.76rem', color: 'var(--ebf-blue)' }}
+            >
+              {copied ? <Check size={14} /> : <Share2 size={14} />}
+              {copied ? t.copied : t.share}
+            </button>
+            <button
+              onClick={() => onNavigate('competitions')}
+              className="ebf-btn-outline"
+              style={{ padding: '6px 12px', fontSize: '0.76rem' }}
+            >
+              {t.bracketsStats}
+            </button>
+          </div>
+        </div>
+
+        <div className="ebf-card" style={{ overflow: 'hidden' }}>
+          <div
+            style={{
+              padding: '14px 18px',
+              background: 'var(--bg-surface)',
+              borderBottom: '1px solid var(--border)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <EbfLogo size={30} />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-heading)' }}>
+                  {t.leagueName}
+                </div>
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                  {divisionLabel}
+                </div>
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--ebf-blue)' }}>{t.round14}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.season2026}</div>
+            </div>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table className="ebf-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 42 }}>{t.colRank}</th>
+                  <th>{t.colTeam}</th>
+                  <th style={{ textAlign: 'center' }}>{t.colGp}</th>
+                  <th style={{ textAlign: 'center' }}>{t.colW}</th>
+                  <th style={{ textAlign: 'center' }}>{t.colL}</th>
+                  <th style={{ textAlign: 'center' }}>{t.colDiff}</th>
+                  <th className="hide-mobile" style={{ textAlign: 'center' }}>{t.colForm}</th>
+                  <th style={{ textAlign: 'right' }}>{t.colPts}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {standings.map((team, idx) => {
+                  const diff = team.pf - team.pa;
+                  const form = getRecentForm(team.streak, team.w, team.l);
+                  return (
+                    <tr key={team.id}>
+                      <td className="tabular-nums" style={{ fontWeight: 800, color: idx < 2 ? '#10B981' : 'var(--text-muted)' }}>
+                        {idx + 1}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <ClubBadge
+                            shortName={team.shortName}
+                            primary={team.primaryColor}
+                            secondary={team.secondaryColor}
+                            size={26}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-heading)' }}>{team.name}</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{team.city}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="tabular-nums" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>{team.gp}</td>
+                      <td className="tabular-nums" style={{ textAlign: 'center', fontWeight: 800 }}>{team.w}</td>
+                      <td className="tabular-nums" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>{team.l}</td>
+                      <td
+                        className="tabular-nums"
+                        style={{
+                          textAlign: 'center',
+                          fontWeight: 800,
+                          color: diff > 0 ? '#10B981' : diff < 0 ? '#F43F5E' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {diff > 0 ? `+${diff}` : diff}
+                      </td>
+                      <td className="hide-mobile" style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: 3 }}>
+                          {form.map((res, i) => (
+                            <span key={i} className={`form-pill ${res === 'W' ? 'form-pill-w' : 'form-pill-l'}`}>
+                              {res === 'W' ? t.formW : t.formL}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <span className="pts-badge">{team.pts}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div
+          className="ebf-card"
+          style={{
+            marginTop: 12,
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            fontSize: '0.78rem',
+            color: 'var(--text-muted)',
+          }}
+        >
+          <div
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              background: 'var(--bg-surface)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Info size={15} />
+          </div>
+          <div>
+            <strong style={{ color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.06em' }}>
+              {t.fibaRuleLabel}
+            </strong>{' '}
+            {t.fibaRuleText}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. QUICK EXPLORE & LATEST STORIES */}
+      <section className="grid-2">
+        <div className="ebf-card" style={{ padding: 18 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'var(--text-heading)' }}>
+              {t.latestNews}
+            </h2>
+            <button
+              onClick={() => onNavigate('news')}
+              style={{ background: 'transparent', border: 'none', color: 'var(--ebf-blue)', fontWeight: 700, cursor: 'pointer', fontSize: '0.8rem' }}
+            >
+              {t.allNews}
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {latestStories.map((story, idx) => (
+              <div
+                key={story.id}
+                onClick={() => onSelectArticle(NEWS_ARTICLES[idx + 1])}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--bg-surface)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--ebf-blue)', textTransform: 'uppercase' }}>
+                    {story.category} · {story.date}
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '0.86rem', color: 'var(--text-heading)', marginTop: 2 }}>
+                    {story.title}
+                  </div>
+                </div>
+                <ArrowRight size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="ebf-card" style={{ padding: 18 }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 12px', color: 'var(--text-heading)' }}>
+            {t.exploreTitle}
+          </h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            {[
+              { id: 'competitions' as BranchId, title: t.quickLeagues, icon: <Trophy size={16} color="#F59E0B" /> },
+              { id: 'national-teams' as BranchId, title: t.quickTeams, icon: <Users size={16} color="#10B981" /> },
+              { id: '3x3' as BranchId, title: t.quick3x3, icon: <Flame size={16} color="#F97316" /> },
+              { id: 'development' as BranchId, title: t.quickCourts, icon: <Award size={16} color="#3B82F6" /> },
+              { id: 'rankings' as BranchId, title: t.quickRankings, icon: <BarChart3 size={16} color="#8B5CF6" /> },
+              { id: 'about' as BranchId, title: t.quickAbout, icon: <Info size={16} color="#64748B" /> },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => onNavigate(item.id)}
+                style={{
+                  padding: '12px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-heading)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 9,
+                  fontWeight: 600,
+                  fontSize: '0.84rem',
+                  textAlign: 'left',
+                }}
+              >
+                {item.icon}
+                <span>{item.title}</span>
+              </button>
+            ))}
           </div>
         </div>
       </section>
